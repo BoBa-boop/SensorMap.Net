@@ -63,7 +63,7 @@
                             Style="{StaticResource ButtonDefault}"
                             Content="Удалить" 
                             Padding="10,5"
-                            Command="{Binding RemoveFiles}"/>
+                            Command="{Binding RemoveFiles}" CommandParameter="{Binding ElementName=Fileslb,Path=SelectedItem}"/>
                 </StackPanel>
                 <!-- Кнопки управления видом справа -->
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" DockPanel.Dock="Right">

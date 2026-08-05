@@ -9,6 +9,7 @@ using SensorMap.Services;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -23,9 +24,10 @@ namespace SensorMap.ViewModel
         private readonly IFileManagment _fileManagment;
         private bool isEditMode;
         private bool _hasChanges;
+        private ObservableCollection<HelpfulFile> _files;
 
         [Reactive] public bool IsEditMode { get => isEditMode; set { this.RaiseAndSetIfChanged(ref isEditMode, value); } }
-        [Reactive]public ObservableCollection<HelpfulFile> Files {  get; set; }
+        [Reactive] public ObservableCollection<HelpfulFile> Files { get => _files; set => this.RaiseAndSetIfChanged(ref _files, value); }
         [Reactive] public bool HasChanges
         {
             get { return _hasChanges; }
@@ -35,11 +37,11 @@ namespace SensorMap.ViewModel
                 this.RaiseAndSetIfChanged(ref _hasChanges, value);
             }
         }
-        public FilesWindowVM(IFileManagment fileManagment,ITempImage tempImage,IEnumerable<HelpfulFile> files,object sender)
+        public FilesWindowVM(IFileManagment fileManagment,ITempImage tempImage,ObservableCollection<HelpfulFile> files,object sender)
         {
             _tempImage = tempImage;
             _fileManagment = fileManagment;
-            Files = new(files);
+            Files = files;
             OpenFile = new RelayCommand<HelpfulFile>((file) =>
             {
                 if (file == null) return;
@@ -54,7 +56,7 @@ namespace SensorMap.ViewModel
                 return true;
             });
             AddFiles = new RelayCommand(() =>
-            {
+            {                
                 fileManagment.AddHelpfulFile(tempImage, sender, true);///не обновляет источник
                 HasChanges = true;
             },()=>
@@ -67,7 +69,9 @@ namespace SensorMap.ViewModel
             {
                 try
                 {
-                    Files.Remove(file);///не обновляет источник
+                    var currentFile = Files.Where(x => x.NameFile == file.NameFile).FirstOrDefault();
+                    if (currentFile == null) throw new FileNotFoundException();
+                    Files.Remove(currentFile);///не обновляет источник
                     HasChanges = true;
                     Growl.Success(new GrowlInfo
                     {

@@ -295,7 +295,9 @@ namespace SensorMap.CustomControls
 
             if (r.IsEmpty || r.Width <= 40 || r.Height <= 20) return;
             if(_image==null) return;
-            if (!(r.X > 1 && r.X < _image.ActualWidth - r.Width) && (r.Y > 1 && r.Y < _image.ActualHeight - r.Height)) return;
+            bool Hor_Border_Not_Intersect = r.X > 2 && r.X < _image.ActualWidth - r.Width;
+            bool Ver_Border_Not_Intersect = r.Y > 2 && r.Y < _image.ActualHeight - r.Height;
+            if ((Hor_Border_Not_Intersect && Ver_Border_Not_Intersect)==false) return;
             Canvas.SetLeft(Target.Element, r.X);
             Canvas.SetTop(Target.Element, r.Y);
             Target.SetCustomBounds(r);

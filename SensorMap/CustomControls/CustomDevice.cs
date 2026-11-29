@@ -241,7 +241,7 @@ namespace SensorMap.CustomControls
             this.MouseLeave += OnMouseLeave;
             if (_rotateHandle != null)
             {
-                _rotateHandle.MouseEnter += (s, e) => Cursor = RotateCur;
+                _rotateHandle.MouseEnter += (s, e) => { Cursor = RotateCur;};
                 _rotateHandle.PreviewMouseDown += _rotateHandle_PreviewMouseDown;
                 _rotateHandle.PreviewMouseUp += _rotateHandle_PreviewMouseUp;
                 _rotateHandle.MouseMove += _rotateHandle_MouseMove;
@@ -286,7 +286,7 @@ namespace SensorMap.CustomControls
             if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
                 angle = Math.Round(angle / 15) * 15;
 
-            Angle = (angle % 360 + 360) % 360;      // только визуально, MapData не трогаем
+            Angle = (angle % 360 + 360) % 360;
             e.Handled = true;
         }
 
@@ -336,6 +336,7 @@ namespace SensorMap.CustomControls
 
         private void OnDeviceMouseMove(object sender, MouseEventArgs e)
         {
+            if(_rotateHandle != null && _rotateHandle.IsMouseOver) return;
             if (this.IsSelected && !IsDragging && !IsSelectionRectActive && !IsContextOpen)
             {
                 MouseHitType = HitType.Body;

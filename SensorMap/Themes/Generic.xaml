@@ -75,24 +75,7 @@
                                     </TextBlock.Style>
                                 </TextBlock>
                             </Viewbox>
-                            <!--<Rectangle x:Name="PART_Transform"
-                                   IsHitTestVisible="True"
-                                   Visibility="{TemplateBinding IsSelected,Converter={StaticResource Boolean2VisibilityConverter}}"
-                                   Width="{Binding CustomBounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
-                                   Height="{Binding CustomBounds.Height, RelativeSource={RelativeSource TemplatedParent}}">
-                                <Rectangle.Style>
-                                    <Style TargetType="Rectangle">
-                                        <Setter Property="Fill" Value="Transparent"/>
-                                        <Setter Property="StrokeThickness" Value="2"/>
-                                        <Setter Property="StrokeDashArray" Value="2,2"/>
-                                        <Setter Property="Stroke">
-                                            <Setter.Value>
-                                                <SolidColorBrush Color="Black"/>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </Style>
-                                </Rectangle.Style>
-                            </Rectangle>-->
+                            
                             <Canvas>
                                 <myCC:TransformControl x:Name="PART_Transform"
                            Visibility="{TemplateBinding IsSelected,

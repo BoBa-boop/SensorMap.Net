@@ -58,41 +58,55 @@ namespace SensorMap.Services
 
         public bool AddHelpfulFile(string[] paths,object Entity)
         {
-            if (paths.Length <= 0) return false;
-            foreach (var path in paths)
+            try
             {
-                if (Entity is Device device) 
+                if (paths.Length <= 0) return false;
+                foreach (var path in paths)
                 {
-                    device.Files.Add(new HelpfulFile()
+                    if (Entity is Device device)
                     {
-                        DeviceId = device.Id,
-                        NameFile = path,
-                        ImageFile = imgService.ConvertToByte(GetIconFile(path)),
-                        IsNew = true
-                    });
-                }
-                
-                if(Entity is Mechanism mechanism)
-                {
-                    mechanism.Files.Insert(0,new HelpfulFile()
+                        if (device.Files.Where(x => x.NameFile == path).Any())
+                            throw new FileLoadException("Файл уже существует!");
+                        device.Files.Add(new HelpfulFile()
+                        {
+                            DeviceId = device.Id,
+                            NameFile = path,
+                            ImageFile = imgService.ConvertToByte(GetIconFile(path)),
+                            IsNew = true
+                        });
+                    }
+
+                    if (Entity is Mechanism mechanism)
                     {
-                        MechanismId = mechanism.Id,
-                        NameFile = path,
-                        ImageFile = imgService.ConvertToByte(GetIconFile(path))
-                    });
-                }
-                if (Entity is Sensor sensor)
-                {
-                    sensor.Files.Add(new HelpfulFile()
+                        if (mechanism.Files.Where(x => x.NameFile == path).Any())
+                            throw new FileLoadException("Файл уже существует!");
+                        mechanism.Files.Insert(0, new HelpfulFile()
+                        {
+                            MechanismId = mechanism.Id,
+                            NameFile = path,
+                            ImageFile = imgService.ConvertToByte(GetIconFile(path))
+                        });
+                    }
+                    if (Entity is Sensor sensor)
                     {
-                        SensorId = sensor.Id,
-                        NameFile = path,
-                        ImageFile = imgService.ConvertToByte(GetIconFile(path)),
-                        IsNew = true
-                    });
+                        if (sensor.Files.Where(x => x.NameFile == path).Any())
+                            throw new FileLoadException("Файл уже существует!");
+                        sensor.Files.Add(new HelpfulFile()
+                        {
+                            SensorId = sensor.Id,
+                            NameFile = path,
+                            ImageFile = imgService.ConvertToByte(GetIconFile(path)),
+                            IsNew = true
+                        });
+                    }
                 }
+                return true;
             }
-            return true;
+            catch(Exception ex)
+            {
+                Growl.Error(ex.Message);
+                return false;
+            }
         }
 
         public bool OpenFileInExplorer(string path)

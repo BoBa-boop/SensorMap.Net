@@ -91,7 +91,7 @@ namespace SensorMap.Services
             }
         }
 
-        public IReadOnlyList<IDbCheckService> CreateChecks()=>new List<IDbCheckService>
+        public IReadOnlyList<IDbCheck> CreateChecks()=>new List<IDbCheck>
         {
             new FileAccessCheck(),                          //файл доступен
             new SqliteHeaderCheck(),                        //формат SQLite
@@ -104,7 +104,7 @@ namespace SensorMap.Services
             new ModelTablesCheck(_dbContextFactory),        //таблица модели
             
         };
-        public async Task<CheckResult> RunChecksAsync(string path,IReadOnlyList<IDbCheckService> checks, IProgress<CheckStepVM>? progress)
+        public async Task<CheckResult> RunChecksAsync(string path,IReadOnlyList<IDbCheck> checks, IProgress<CheckStepVM>? progress)
         {
             try
             {
@@ -172,7 +172,7 @@ namespace SensorMap.Services
         
     }
     #region Checkers
-    internal class WriteAccessCheck : IDbCheckService
+    internal class WriteAccessCheck : IDbCheck
     {
         public string Title => "Права на запись";
 
@@ -187,7 +187,7 @@ namespace SensorMap.Services
         });
     }
 
-    internal class ModelTablesCheck : IDbCheckService
+    internal class ModelTablesCheck : IDbCheck
     {
         private readonly IAppDbContextFactory dbContextFactory;
         public ModelTablesCheck(IAppDbContextFactory appDbContextFactory)
@@ -272,7 +272,7 @@ namespace SensorMap.Services
         });
     }
 
-    internal class MigrationVersionCheck : IDbCheckService
+    internal class MigrationVersionCheck : IDbCheck
     {
         public string Title => "Версия миграций БД";
         private readonly IAppDbContextFactory dbContextFactory;
@@ -297,7 +297,7 @@ namespace SensorMap.Services
         });
     }
 
-    internal class MigrationsTableCheck : IDbCheckService
+    internal class MigrationsTableCheck : IDbCheck
     {
         public string Title => "Таблица миграций";
 
@@ -307,7 +307,7 @@ namespace SensorMap.Services
         });
     }
 
-    internal class EfConnectionCheck : IDbCheckService
+    internal class EfConnectionCheck : IDbCheck
     {
         public string Title => "Подключение к БД";
         private readonly IAppDbContextFactory dbContextFactory;
@@ -340,7 +340,7 @@ namespace SensorMap.Services
         });
     }
 
-    internal class ForeignKeyCheck : IDbCheckService
+    internal class ForeignKeyCheck : IDbCheck
     {
         public string Title => "Внешние ключи";
 
@@ -358,7 +358,7 @@ namespace SensorMap.Services
         });
     }
 
-    internal class IntegrityCheck : IDbCheckService
+    internal class IntegrityCheck : IDbCheck
     {
         public string Title => "Целостность БД";
 
@@ -375,7 +375,7 @@ namespace SensorMap.Services
         });
     }
 
-    internal class SqliteHeaderCheck : IDbCheckService
+    internal class SqliteHeaderCheck : IDbCheck
     {
         public string Title => "Формат БД";
 
@@ -390,7 +390,7 @@ namespace SensorMap.Services
         });
     }
 
-    internal class FileAccessCheck : IDbCheckService
+    internal class FileAccessCheck : IDbCheck
     {
         public string Title => "Файл существует и доступен";
 

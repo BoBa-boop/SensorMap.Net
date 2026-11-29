@@ -286,6 +286,8 @@ namespace SensorMap.CustomControls
             if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
                 angle = Math.Round(angle / 15) * 15;
 
+            if (!GeometryHelper.FitsInImage(CustomBounds, angle, _image.ActualWidth, _image.ActualHeight)) return;
+
             Angle = (angle % 360 + 360) % 360;
             e.Handled = true;
         }
@@ -391,7 +393,8 @@ namespace SensorMap.CustomControls
                             IsMoving = true;
                         }
                         
-                        if (_image != null && (new_x > 1 && new_x < _image.ActualWidth - new_width) && (new_y > 1 && new_y < _image.ActualHeight - new_height))
+                        if (_image != null && 
+                            GeometryHelper.FitsInImage(new Rect(new_x,new_y, new_width,new_height),item.Angle,_image.ActualWidth,_image.ActualHeight))
                         {
                             
                                 Canvas.SetLeft(item, new_x);

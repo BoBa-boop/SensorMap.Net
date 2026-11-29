@@ -32,6 +32,10 @@ namespace SensorMap.Commands.SensorCommands
                         uv.Y = bounds.Y;
                         uv.Width = bounds.Width;
                         uv.Height = bounds.Height;
+                        if(el is CustomDevice dev)
+                        {
+                            uv.AngleRotate = dev.Angle;
+                        }
                     }
                 }
             }
@@ -49,8 +53,13 @@ namespace SensorMap.Commands.SensorCommands
                     mapElement.MapData.Y = uv.Y;
                     mapElement.MapData.Width = uv.Width;
                     mapElement.MapData.Height = uv.Height;
+                    mapElement.MapData.AngleRotate = uv.AngleRotate;
                     mapElement.SetCustomBounds(new Rect(uv.X, uv.Y, uv.Width, uv.Height));
                     mapElement.MapData.IsModified = true;
+                    if (item is CustomDevice dev)
+                    {
+                        dev.Angle= uv.AngleRotate;
+                    }
                 }
                 Canvas.SetLeft(item, uv.X);
                 Canvas.SetTop(item, uv.Y);
@@ -70,7 +79,12 @@ namespace SensorMap.Commands.SensorCommands
                     mapElement.MapData.Y = sv.Y;
                     mapElement.MapData.Width = sv.Width;
                     mapElement.MapData.Height = sv.Height;
+                    mapElement.MapData.AngleRotate = sv.AngleRotate;
                     mapElement.SetCustomBounds(new Rect(sv.X, sv.Y, sv.Width, sv.Height));
+                    if (item is CustomDevice dev)
+                    {
+                        dev.Angle = sv.AngleRotate;
+                    }
                 }
                 Canvas.SetLeft(item, sv.X);
                 Canvas.SetTop(item, sv.Y);

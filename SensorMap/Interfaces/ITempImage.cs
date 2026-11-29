@@ -12,7 +12,8 @@ namespace SensorMap.Interfaces
         ImageSource CreateImageFromBytes(byte[] imageData);
         bool IsImage(byte[] imageData);
         byte[] OpenImageDialog();
-        Uri GetUriFromBytes(byte[] imageData, string fileName = "image");
+        void ShowImage(byte[] imageData, string title = "Просмотр");
+        void ShowImage(ImageSource imageData, string title = "Просмотр");
         public void Cleanup();
         public byte[] ConvertToByte(ImageSource image);
         void OpenFullScreen(ImageSource path);

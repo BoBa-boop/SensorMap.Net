@@ -1,6 +1,7 @@
 ﻿using HandyControl.Controls;
 using HandyControl.Data;
 using SensorMap.Behaviors;
+using SensorMap.CustomControls;
 using SensorMap.EF;
 using SensorMap.Interfaces;
 using SensorMap.Model;
@@ -29,31 +30,9 @@ namespace SensorMap.View
             {
                 var sensor = button.DataContext as SensorAssignments;
                 var image = sensor?.Image;
-                var browser = new CustomImageBrowser(CreateImageFromBytes(image)) { Title = "Реальное расположение" };
-                browser.ShowDialog();
+                ImageViewerCustom.Show(sensor.Image,"Реальное расположение");
             }
         }
-        private ImageSource CreateImageFromBytes(byte[] imageData)
-        {
-            if (imageData == null || imageData.Length == 0) return null;
-            try
-            {
-                using (var stream = new MemoryStream(imageData))
-                {
-                    var bitmap = new BitmapImage();
-                    bitmap.BeginInit();
-                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                    bitmap.StreamSource = stream;
-                    bitmap.EndInit();
-                    bitmap.Freeze();
-                    return bitmap;
-                }
-            }
-            catch
-            {
-                return new BitmapImage();
-            }
-
-        }
+        
     }
 }

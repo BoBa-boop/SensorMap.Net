@@ -31,6 +31,8 @@
             <Button ToolTip="Повернуть вправо" Width="34" Margin="4,0,0,0" Click="RotateRight_Click"
                     hc:IconElement.Geometry="{StaticResource RotateRightGeometry}" 
 hc:IconElement.Width="18" hc:IconElement.Height="18" Padding="2,0,0,0" />
+            <Button Content="Сохранить как…" ToolTip="Сохранить изображение в файл"
+        Margin="4,0,0,0" Click="SaveAs_Click"/>
         </StackPanel>
 
         <Canvas x:Name="Host" Grid.Row="1" Background="Transparent" ClipToBounds="True"

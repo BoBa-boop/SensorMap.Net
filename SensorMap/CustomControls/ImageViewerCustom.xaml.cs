@@ -25,13 +25,19 @@ namespace SensorMap.CustomControls
         private bool _panning;
         private Point _panStart;
         private Vector _panOrigin;
+        private readonly byte[]? _originalBytes;   
+        private bool _canSave; 
 
-        public ImageViewerCustom(ImageSource source)
+        /// <summary>Новое изображение после сохранения; null, если не сохраняли</summary>
+        public byte[]? SavedBytes { get; private set; }
+        private bool HasRotation => _angle % 360 != 0;
+        public ImageViewerCustom(ImageSource source, byte[]? originalBytes = null)
         {
             InitializeComponent();
             Img.Source = source;
             Img.Width = source.Width;
-            Img.Height = source.Height;
+            Img.Height = source.Height; 
+            _originalBytes = originalBytes;
             Owner = Application.Current?.MainWindow is { IsLoaded: true } w && w != this ? w : null;
         }
 
@@ -64,7 +70,35 @@ namespace SensorMap.CustomControls
             }
             new ImageViewerCustom(image) { Title = title }.ShowDialog();
         }
+        private BitmapSource? CreateRotated()
+        {
+            if (Img.Source is not BitmapSource src) return null;
+            var rotated = new TransformedBitmap(src, new RotateTransform(_angle)); 
+            rotated.Freeze();
+            return rotated;
+        }
 
+        private string DetectFormat()
+        {
+            var d = _originalBytes;
+            if (d == null || d.Length < 4) return ".png";
+            if (d[0] == 0xFF && d[1] == 0xD8) return ".jpg";
+            if (d[0] == 0x42 && d[1] == 0x4D) return ".bmp";
+            return ".png";
+        }
+        private byte[] Encode(BitmapSource bmp, string format)
+        {
+            BitmapEncoder enc = format switch
+            {
+                ".jpg" => new JpegBitmapEncoder { QualityLevel = 92 },
+                ".bmp" => new BmpBitmapEncoder(),
+                _ => new PngBitmapEncoder()
+            };
+            enc.Frames.Add(BitmapFrame.Create(bmp));
+            using var ms = new MemoryStream();
+            enc.Save(ms);
+            return ms.ToArray();
+        }
         #endregion
 
         #region Геометрия
@@ -199,7 +233,23 @@ namespace SensorMap.CustomControls
         private void RotateLeft_Click(object s, RoutedEventArgs e) => Rotate(-90);
         private void RotateRight_Click(object s, RoutedEventArgs e) => Rotate(90);
 
+        private void SaveAs_Click(object s, RoutedEventArgs e)
+        {
+            var bmp = HasRotation ? CreateRotated() : Img.Source as BitmapSource;
+            if (bmp == null) return;
 
+            var format = DetectFormat();
+            var dlg = new SaveFileDialog
+            {
+                Filter = "PNG (*.png)|*.png|JPEG (*.jpg)|*.jpg|BMP (*.bmp)|*.bmp",
+                FilterIndex = format == ".jpg" ? 2 : format == ".bmp" ? 3 : 1,
+                FileName = "image"
+            };
+            if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.Cancel) return;
+
+            var ext = Path.GetExtension(dlg.FileName).ToLowerInvariant();
+            File.WriteAllBytes(dlg.FileName, Encode(bmp, ext is ".jpg" or ".jpeg" ? ".jpg" : ext));
+        }
         #endregion
     }
 }

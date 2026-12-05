@@ -61,7 +61,7 @@
                                 Width="{Binding CustomBounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
                                 Height="{Binding CustomBounds.Height, RelativeSource={RelativeSource TemplatedParent}}"
                                 Background="{TemplateBinding Property=CustomBackground}"
-                                BorderBrush="{TemplateBinding CustBorderBrush}"
+                                BorderBrush="Black"
                                 BorderThickness="2" CornerRadius="30">
                             </Border>
                             <Viewbox>
@@ -78,17 +78,13 @@
                             
                             <Canvas>
                                 <myCC:TransformControl x:Name="PART_Transform"
-                           Visibility="{TemplateBinding IsSelected,
-        Converter={StaticResource Boolean2VisibilityConverter}}"
+                           Visibility="Collapsed"
                            Canvas.Left="-7" Canvas.Top="-7"
                            IsHitTestVisible="True"
-                           Width="{calc:Binding 'CustomBounds.Width + 14',Mode=OneWay,
-        RelativeSource={RelativeSource TemplatedParent}}"
-                           Height="{calc:Binding 'CustomBounds.Height + 14',Mode=OneWay,
-        RelativeSource={RelativeSource TemplatedParent}}"
+                           Width="{calc:Binding 'CustomBounds.Width + 14',Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                           Height="{calc:Binding 'CustomBounds.Height + 14',Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
                            Target="{Binding RelativeSource={RelativeSource TemplatedParent}}"
-                           TransformCommand="{Binding TransformCommand,
-        RelativeSource={RelativeSource TemplatedParent}}"/>
+                           TransformCommand="{Binding TransformCommand,  RelativeSource={RelativeSource TemplatedParent}}"/>
                             </Canvas>
                         </Grid>
                         <TextBlock x:Name="PART_Address"
@@ -173,6 +169,22 @@
                             </MultiTrigger.Conditions>
                             <Setter TargetName="PART_Sensor" Property="Border.BorderBrush" Value="{StaticResource AccentBrush}"/>
                         </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsSelected" Value="True"/>
+                                <Condition Property="IsMultiSelection" Value="False"/>
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="PART_Transform" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="PART_Address" Property="Background" Value="{StaticResource InfoBrush}"/>
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsSelected" Value="True"/>
+                                <Condition Property="IsMultiSelection" Value="True"/>
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="PART_Transform" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="PART_Highlight" Property="Visibility" Value="Visible"/>
+                        </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -222,11 +234,12 @@
                             </Grid.RenderTransform>
                             <Grid x:Name="Device">
                                 <Border x:Name="PART_Device"
-        Width="{Binding CustomBounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
-        Height="{Binding CustomBounds.Height, RelativeSource={RelativeSource TemplatedParent}}"
-        Background="{TemplateBinding Property=CustomBackground}"
-        BorderBrush="{TemplateBinding CustBorderBrush}"
-        BorderThickness="2" CornerRadius="3">
+                                        Width="{Binding CustomBounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
+                                        Height="{Binding CustomBounds.Height, RelativeSource={RelativeSource TemplatedParent}}"
+                                        Background="{TemplateBinding Property=CustomBackground}"
+                                        BorderBrush="Black"
+                                        BorderThickness="2" CornerRadius="3">
+                                    
                                 </Border>
                                 <Viewbox>
                                     <TextBlock x:Name="PART_Text"
@@ -321,6 +334,21 @@
                                 <Condition Property="IsMultiSelection" Value="False"/>
                             </MultiTrigger.Conditions>
                             <Setter TargetName="PART_RotateHandlerRoot" Property="Visibility" Value="Visible"/>
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsSelected" Value="True"/>
+                                <Condition Property="IsMultiSelection" Value="False"/>
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="PART_Transform" Property="Visibility" Value="Visible"/>
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsSelected" Value="True"/>
+                                <Condition Property="IsMultiSelection" Value="True"/>
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="PART_Transform" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="PART_Device" Property="Border.BorderBrush" Value="{StaticResource AccentBrush}"/>
                         </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

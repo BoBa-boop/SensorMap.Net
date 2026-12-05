@@ -79,15 +79,7 @@ namespace SensorMap.CustomControls
                 typeof(CustomSensor),
                 new PropertyMetadata(new SolidColorBrush(Colors.WhiteSmoke)));
 
-        public SolidColorBrush CustBorderBrush
-        {
-            get { return (SolidColorBrush)GetValue(CustBorderBrushProperty); }
-            set { SetValue(CustBorderBrushProperty, value); }
-        }
-        public static readonly DependencyProperty CustBorderBrushProperty =
-            DependencyProperty.Register("CustBorderBrush", typeof(SolidColorBrush),
-                typeof(CustomSensor),
-                new PropertyMetadata(Brushes.Black));
+        
 
         public bool IsSelected
         {
@@ -407,7 +399,6 @@ namespace SensorMap.CustomControls
                     if (SelectedSensor != null)
                     {
                         SelectedSensor.IsSelected = false;
-                        SelectedSensor.CustBorderBrush = Brushes.Black;
                     }
                 }
                 if (MouseHitType != HitType.None)
@@ -447,9 +438,7 @@ namespace SensorMap.CustomControls
         {
             SelectedSensor = this.IsSelected ? this : null;
             if (this.IsSelected) Canvas.SetZIndex(this, 1); else Canvas.SetZIndex(this, 0);
-            CustBorderBrush = IsSelected ? Brushes.DarkGreen : Brushes.Black;
-            if(_textBlock!=null)
-                _textBlock.Background = IsSelected ? Brushes.Lavender : Brushes.WhiteSmoke;
+            
             Mouse.OverrideCursor = IsSelected ? _transformService.GetCursorForHitType(MouseHitType) : null;
         }
 

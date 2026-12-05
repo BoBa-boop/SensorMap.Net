@@ -73,55 +73,68 @@ namespace SensorMap
         {
 
             var factory = _serviceProvider.GetRequiredService<IAppDbContextFactory>();
-
-            if (string.IsNullOrEmpty(factory.DbPath))
-            {
-                var res = MessageBox.Show("Путь к Базе Данных пуст. Создать новую Базу Данных?", "Информация", MessageBoxButton.YesNo);
-                if (res != MessageBoxResult.Yes) return;
-                // первый запуск: создаём БД по умолчанию
-                var path = AppPaths.DefaultDbPath;
-                if (!File.Exists(path))
-                {
-                    var opts = new DbContextOptionsBuilder()
-                        .UseSqlite($"DataSource={path}")      // ReadWriteCreate
-                        .AddInterceptors(new AuditInterceptor())
-                        .Options;
-                    using var db = new AppDBContext(opts);
-                    await db.Database.MigrateAsync();
-                    Growl.Info("Создана новая БД.");
-                }
-                factory.SetDbPath(path);
-                AppPaths.SaveDbPath(path);
-            }
-
             var data = _serviceProvider.GetRequiredService<IDataService>();
             var provider = _serviceProvider.GetRequiredService<IDataBaseProvider>();
             var currentPath = Settings.Default.CurrentDbPath;
-            Growl.Info(new GrowlInfo
+            var navigation = _serviceProvider.GetRequiredService<INavigation>();
+            var checkedService = _serviceProvider.GetRequiredService<IDbCheckService>();
+            try
             {
-                Message = $"Проверка БД...",
-                StaysOpen = true,
-                ShowCloseButton = true,
-                ShowDateTime = false
-            });
-            var result = await provider.RunChecksAsync(currentPath,provider.CreateChecks());
-            //CheckResult result = new CheckResult(true); 
-            Growl.Clear();
-            if (result.Ok)
-            {
-                data.IsDataBaseConnect = true;
-                Growl.Success("Проверка БД завершена успешно.");
-            }
-            else
-            {
-                
-                if (result.Kind == FailureKind.NeedsMigration)
+                if (string.IsNullOrEmpty(factory.DbPath))
                 {
-                    Growl.Ask("Проверка БД:\rНеобходимо обновить миграции БД. Выполнить обновление?",isConfirmed =>
+                    var res = MessageBox.Show("Путь к Базе Данных пуст. Создать новую Базу Данных?", "Информация", MessageBoxButton.YesNo);
+                    if (res != MessageBoxResult.Yes) return;
+                    // первый запуск: создаём БД по умолчанию
+                    var path = AppPaths.DefaultDbPath;
+                    if (!File.Exists(path))
                     {
-                        if(isConfirmed)
+                        var opts = new DbContextOptionsBuilder()
+                            .UseSqlite($"DataSource={path}")      // ReadWriteCreate
+                            .AddInterceptors(new AuditInterceptor())
+                            .Options;
+                        using var db = new AppDBContext(opts);
+                        await db.Database.MigrateAsync();
+                        Growl.Info("Создана новая БД.");
+                    }
+                    factory.SetDbPath(path);
+                    AppPaths.SaveDbPath(path);
+                }
+
+
+                Growl.Ask(new GrowlInfo
+                {
+                    Message = $"Проверка БД...",
+                    StaysOpen = true,
+                    CancelStr=string.Empty,
+                    IsCustom=true,
+                    IconKey="InfoGeometry",
+                    IconBrushKey="InfoBrush",
+                    ShowCloseButton = true,
+                    ShowDateTime = false,
+                    ConfirmStr = "Показать этапы",
+                    ActionBeforeClose = isConfirmed =>
+                    {
+                        if (isConfirmed)
+                            navigation.NavigateTo<DataBasePageVM>();
+                        return true;
+                    }
+                });
+                var result = await checkedService.RunAsync(factory.DbPath);
+                //CheckResult result = new CheckResult(true); 
+                Growl.Clear();
+                if (result.Ok)
+                {
+                    data.IsDataBaseConnect = true;
+                    Growl.Success("Проверка БД завершена успешно.");
+                }
+                else if (result.Kind == FailureKind.NeedsMigration)
+                {
+                    data.IsDataBaseConnect = false;
+                    Growl.Ask("Проверка БД:\rНеобходимо обновить миграции БД. Выполнить обновление?", isConfirmed =>
+                    {
+                        if (isConfirmed)
                         {
-                            _ = MigrateAsync(provider,currentPath,data);
+                            _ = MigrateAsync(provider, checkedService, currentPath, data);
                         }
                         return true;
                     });
@@ -129,32 +142,48 @@ namespace SensorMap
                 else
                 {
                     Growl.Error($"Проверка БД:\r{result.Message}.");
-                    data.IsDataBaseConnect = false; 
+                    data.IsDataBaseConnect = false;
                 }
             }
-
+            catch(Exception ex)
+            {
+                data.IsDataBaseConnect = false;
+                Growl.Clear();
+                Growl.Error($"Ошибка проверки БД:\r{ex.Message}");
+            }
         }
-        private async Task MigrateAsync(IDataBaseProvider provider, string path,IDataService data)
+
+        
+        private async Task MigrateAsync(IDataBaseProvider provider,IDbCheckService checkService, string path,IDataService data)
         {
             try
             {
-                var res = await provider.BackupAndMigrateAsync(path);
-                var result = await provider.RunChecksAsync(path, provider.CreateChecks());
+                var (migrateResult, _) = await provider.BackupAndMigrateAsync(path);
+                if (!migrateResult.Ok)
+                {
+                    Growl.Clear();
+                    Growl.Error($"Обновление БД: \r{migrateResult.Message}");
+                    data.IsDataBaseConnect = false;
+                    return;
+                }
+                var result = await checkService.RunAsync(path);
                 Growl.Clear();
                 if (result.Ok)
                 {
                     data.IsDataBaseConnect = true;
-                    Growl.Success("Проверка БД завершена успешно.");
+                    Growl.Success("БД обновлена, проверка завершена успешно.");
                 }
                 else
                 {
-                    Growl.Error($"Проверка БД:\r{result.Message}.");
                     data.IsDataBaseConnect = false;
+                    Growl.Error($"Проверка БД:\r{result.Message}.");
                 }
             }
-            catch
+            catch(Exception ex)
             {
-                
+                data.IsDataBaseConnect= false;
+                Growl.Clear();
+                Growl.Error($"Ошибка обновления БД:\r{ex.Message}.");
             }
         }
         private static void ConfigurationServiceces(IServiceCollection services)
@@ -185,6 +214,7 @@ namespace SensorMap
             services.AddSingleton<IAppDbContextFactory>(new DBContextFactory(AppPaths.GetDbPath()));
             services.AddSingleton<IDataService, DataService>();
             services.AddSingleton<IDataBaseProvider, DataBaseProvider>();
+            services.AddSingleton<IDbCheckService, DbCheckService>();
             services.AddSingleton<INavigation, NavigationService>();
             services.AddSingleton<ITempImage,TempImage>();
             services.AddTransient<IJsonSerialization, JsonSerializationService>();

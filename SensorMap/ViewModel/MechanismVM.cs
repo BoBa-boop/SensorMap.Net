@@ -264,6 +264,7 @@ namespace SensorMap.ViewModel
                 if (obj!=null && obj[0] is RemoveSensor command && obj[1] is List<IMapElement> objects)
                 {
                     CurrentStack?.Do(command);
+                    HasChanges = true;
                 }
             });
             DragSensorCommand = new RelayCommand<object>((obj) =>

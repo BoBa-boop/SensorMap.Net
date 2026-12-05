@@ -9,6 +9,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -16,46 +17,72 @@ namespace SensorMap.Services
 {
     public class TempImage : ITempImage,IDisposable
     {
-        private readonly Dictionary<string, string> _tempFiles = new Dictionary<string, string>();
+        private static readonly List<string> _pending = new();
 
-        public Uri GetUriFromBytes(byte[] imageData, string fileName = "image")
+        public void ShowImage(byte[] imageData, string title = "Просмотр")
         {
             if (imageData == null || imageData.Length == 0)
-                return null;
-
-            var hash = ComputeHash(imageData);
-            if (_tempFiles.TryGetValue(hash, out var existingFile) && File.Exists(existingFile))
             {
-                return new Uri(existingFile);
+                Growl.Warning("Изображение отсутствует");
+                return;
             }
 
-            var tempFile = Path.Combine(Path.GetTempPath(), $"{fileName}_{Guid.NewGuid()}.jpg");
-            File.WriteAllBytes(tempFile, imageData);
-            _tempFiles[hash] = tempFile;
+            RetryPending();   
 
-            return new Uri(tempFile);
+            var path = Path.Combine(Path.GetTempPath(), $"img_{Guid.NewGuid():N}{GetExtension(imageData)}");
+            File.WriteAllBytes(path, imageData);
+
+            try
+            {
+                var browser = new HandyControl.Controls.ImageBrowser(new Uri(path)) { Title = title };
+                browser.ShowDialog();
+            }
+            finally
+            {
+                TryDelete(path);
+            }
         }
 
-        public void Cleanup()
+        public void ShowImage(ImageSource image, string title = "Просмотр") =>
+            ShowImage(ConvertToByte(image), title);
+
+        private void TryDelete(string path)
         {
-            foreach (var tempFile in _tempFiles.Values)
+            try
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+            catch (IOException)
+            {
+                _pending.Add(path);      // файл ещё занят, удалим позже
+            }
+            catch (UnauthorizedAccessException)
+            {
+                _pending.Add(path);
+            }
+        }
+
+        private void RetryPending()
+        {
+            foreach (var p in _pending.ToList())
             {
                 try
                 {
-                    if (File.Exists(tempFile))
-                        File.Delete(tempFile);
+                    if (File.Exists(p)) File.Delete(p);
+                    _pending.Remove(p);
                 }
                 catch { }
             }
-            _tempFiles.Clear();
         }
 
-        private string ComputeHash(byte[] data)
-        {
-            using var sha256 = SHA256.Create();
-            var hash = sha256.ComputeHash(data);
-            return Convert.ToBase64String(hash);
-        }
+        public void Cleanup() => RetryPending();
+        private static string GetExtension(byte[] d) =>
+            d.Length > 3 && d[0] == 0x89 && d[1] == 0x50 ? ".png" :
+            d.Length > 2 && d[0] == 0xFF && d[1] == 0xD8 ? ".jpg" :
+            d.Length > 1 && d[0] == 0x42 && d[1] == 0x4D ? ".bmp" : ".img";
+
+        
+
 
         public void Dispose() => Cleanup();
 

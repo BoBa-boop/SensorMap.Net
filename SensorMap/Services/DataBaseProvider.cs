@@ -104,23 +104,26 @@ namespace SensorMap.Services
             new ModelTablesCheck(_dbContextFactory),        //таблица модели
             
         };
-        public async Task<CheckResult> RunChecksAsync(string path,IReadOnlyList<IDbCheck> checks, IProgress<CheckStepVM>? progress)
+        public async Task<CheckResult> RunChecksAsync(string path,IReadOnlyList<IDbCheck> checks, IProgress<CheckProgress>? progress=null)
         {
             try
             {
-                foreach (var check in checks)
+                for (int i = 0; i < checks.Count; i++)
                 {
+                    progress?.Report(new CheckProgress(i, checks[i],StepState.Запущен,null));
+
                     CheckResult result;
-                    try { result = await check.RunAsync(path);  }
+                    try { result = await checks[i].RunAsync(path); }
                     catch (Exception ex) { result = new CheckResult(false, ex.Message); }
 
                     if (!result.Ok)
                     {
-                        progress?.Report(new CheckStepVM(check));
+                        progress?.Report(new CheckProgress(i,checks[i],StepState.Ошибка,result));
                         return result;
                     }
-                    progress?.Report(new CheckStepVM(check));
+                    progress?.Report(new CheckProgress(i, checks[i], StepState.Успешно, result));
                 }
+                
                 return new CheckResult(true);
             }
             finally
@@ -155,13 +158,12 @@ namespace SensorMap.Services
                 using (var db = _dbContextFactory.CreateWritableDbContext(path))
                     await db.Database.MigrateAsync();
 
-                
-                
                 return (new CheckResult(true), backupPath);
             }
             catch (Exception ex)
             {
                 SqliteConnection.ClearAllPools();
+                Logger.Error(ex);
                 return (new CheckResult(false, $"Не удалось создать резервную копию: {ex.Message}"), string.Empty);
             }
             finally

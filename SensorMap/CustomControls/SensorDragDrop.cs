@@ -373,6 +373,7 @@ namespace SensorMap.CustomControls
            
             var control = (SensorDragDrop)d;
             if (control._canvas == null) return;
+            control.ClearMapElements();
             control._viewMatrixTransform!.Matrix = Matrix.Identity;    
             if(e.OldValue != null)
             {
@@ -389,29 +390,34 @@ namespace SensorMap.CustomControls
         /// </summary>
         private void SourceCollectionChanged()
         {
-            if (_canvas == null) return;
-            var nonSensorChildren = _canvas.Children.OfType<FrameworkElement>()
-                                    .Where(element=> element is not IMapElement).ToList();
-            _canvas.Children.Clear();
-            foreach (var element in nonSensorChildren)
-            {
-                _canvas.Children.Add(element);
-            }
+            if (_canvas == null || ItemsSource == null) return;
+
+            ClearMapElements(); 
+
             foreach (var mapObj in ItemsSource)
             {
-                int MapObjectsCanvas = GetAllMapElements().Count();
-                if (mapObj != null && !_isDropAdd && mapObj.ToDelete==false && ItemsSource.Count != MapObjectsCanvas)
-                {
-                    mapObj.X = mapObj.X < 0 ? 50 : mapObj.X;
-                    mapObj.Y = mapObj.Y < 0 ? 50 : mapObj.Y;
-                    
-                    FrameworkElement element = CreateMapObject(mapObj, new Point(mapObj.X,mapObj.Y));
-                    if(element!=null)
-                        _canvas.Children.Add(element);
+                if (mapObj == null || mapObj.ToDelete) continue;
 
-                    if (element is FrameworkElement fe) fe.Tag = mapObj.Id;
-                }
+                mapObj.X = mapObj.X < 0 ? 50 : mapObj.X;
+                mapObj.Y = mapObj.Y < 0 ? 50 : mapObj.Y;
+
+                var element = CreateMapObject(mapObj, new Point(mapObj.X, mapObj.Y));
+                if (element == null) continue;
+
+                element.Tag = mapObj.Id;
+                _canvas.Children.Add(element);
             }
+        }
+
+        private void ClearMapElements()
+        {
+            if (_canvas == null) return;
+
+            foreach (var el in _canvas.Children.OfType<IMapElement>().Cast<UIElement>().ToList())
+                _canvas.Children.Remove(el);
+
+            tempSelectedMapObjects.Clear();
+            IsMultiSelection = false;
         }
         /// <summary>
         /// Изменение коллекции при Добавление нового объекта.

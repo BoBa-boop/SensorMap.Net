@@ -26,6 +26,7 @@ namespace SensorMap.ViewModel
         private string _dbName = string.Empty;
         private string _dbPath = string.Empty;
         private readonly IDataBaseProvider _dbProvider;
+        private readonly IDbCheckService _dbCheckService;
         private readonly IDataService _data;
         private ILogEntryService _logService;
         private string _logSearch = "";
@@ -33,24 +34,9 @@ namespace SensorMap.ViewModel
         private string _userDbPath = string.Empty;
         private DbActionLogs? _selectedLog;
 
+        public IDbCheckService Check => _dbCheckService;
         public ObservableCollection<DbActionLogs> Logs => _logService.Logs; 
-        public ObservableCollection<CheckStepVM> Steps { get; } = new();
-
-        private int _stepIndex;
-        public int StepIndex
-        {
-            get => _stepIndex;
-            set => this.RaiseAndSetIfChanged(ref _stepIndex, value);
-        }
-
-        private string? _checkError;
-        private bool _showUpdBtn;
-
-        public string? CheckError
-        {
-            get => _checkError;
-            set => this.RaiseAndSetIfChanged(ref _checkError, value);
-        }
+        
         public bool CanLoadMore => _logService.CanLoadMore;
 
         public string DbName
@@ -76,19 +62,15 @@ namespace SensorMap.ViewModel
             get => _onlyErrors;
             set { this.RaiseAndSetIfChanged(ref _onlyErrors, value); LogsView.Refresh(); }
         }
-        public bool ShowUpdateDbButton
-        {
-            get => _showUpdBtn;
-            set { this.RaiseAndSetIfChanged(ref _showUpdBtn, value); }
-        }
         public DbActionLogs? SelectedLog
         {
             get => _selectedLog;
             set => this.RaiseAndSetIfChanged(ref _selectedLog, value);
         }
         public ViewModelActivator Activator { get; } = new ViewModelActivator();
-        public DataBasePageVM(IDataBaseProvider dbProvider, IDataService data, ILogEntryService logService)
+        public DataBasePageVM(IDataBaseProvider dbProvider, IDataService data,IDbCheckService check, ILogEntryService logService)
         {
+            _dbCheckService = check;
             _dbProvider = dbProvider;
             _data = data;
             _logService = logService;
@@ -115,12 +97,13 @@ namespace SensorMap.ViewModel
             });
             UpdateDataBaseMigration = new RelayCommand(async () =>
             {
-                if (string.IsNullOrEmpty(_userDbPath)) return;
+                var path = _dbCheckService.CheckedPath;
+                if (string.IsNullOrEmpty(path)) return;
 
                 
                 try
                 {
-                    var result = await _dbProvider.BackupAndMigrateAsync(_userDbPath);
+                    
                     Growl.Info(new GrowlInfo
                     {
                         Message = $"Создание резервной копии БД...",
@@ -129,22 +112,24 @@ namespace SensorMap.ViewModel
                         ShowDateTime = false,
                         WaitTime = 5
                     });
-                    if (!result.Item1.Ok)
+                    var (result,backupPath) = await _dbProvider.BackupAndMigrateAsync(path);
+                    if (!result.Ok)
                     {
-                        Growl.Error(result.Item1.Message);
+                        Growl.Error(result.Message);
                         return;
                     }
-                    await TryConnectAsync(_userDbPath);
-                    ShowUpdateDbButton = false;
-                    if (!File.Exists(result.Item2)) return;
+                    if (!await TryConnectAsync(path)) return;
+
+                    if (!File.Exists(backupPath)) return;
                     var answer2 = HandyControl.Controls.MessageBox.Show(
                        "Удалить ранее созданую копию БД?",
                        "Обновление БД", MessageBoxButton.YesNo, MessageBoxImage.Question);
                     if (answer2 != MessageBoxResult.Yes) return;
-                    File.Delete(result.Item2);
+                    File.Delete(backupPath);
                 }
                 catch (Exception ex)
                 {
+                    Growl.Clear();
                     System.Windows.MessageBox.Show(ex.Message, "Ошибка при обновлении БД");
                     _data.IsDataBaseConnect = false;
                 }
@@ -191,21 +176,21 @@ namespace SensorMap.ViewModel
         {
             try
             {
-                bool IsGoodDb = await RunChecksAsync(_userDbPath);
-                if (IsGoodDb == false)
+                var result = await _dbCheckService.RunAsync(userDbPath);
+
+                if (!result.Ok)
                 {
-                    Growl.Error(CheckError);
+                    Growl.Error(_dbCheckService.CheckError);
                     return false;
                 }
 
                 string newDbPath = _userDbPath;
                 _dbProvider.ChangeDataBase(newDbPath);
-
+                AppPaths.SaveDbPath(newDbPath);
                 DbPath = _userDbPath;
                 DbName = Path.GetFileName(DbPath);
                 Growl.Success("Выбрана новая База Данных");
                 _data.IsDataBaseConnect = true;
-                AppPaths.SaveDbPath(newDbPath);
                 return true;
             }
             catch (Exception ex)
@@ -216,46 +201,7 @@ namespace SensorMap.ViewModel
             }
         }
 
-        private async Task<bool> RunChecksAsync(string path)
-        {
-            try
-            {
-                Steps.Clear();
-                CheckError = null;
-                StepIndex = 0;
-
-                var checks = _dbProvider.CreateChecks();
-                foreach (var c in checks)
-                    Steps.Add(new CheckStepVM(c));
-
-                foreach (var step in Steps)
-                {
-                    step.State = StepState.Запущен;
-
-                    CheckResult result;
-                    try { result = await step.Check.RunAsync(path); }
-                    catch (Exception ex) { result = new CheckResult(false, ex.Message); }
-
-                    if (!result.Ok)
-                    {
-                        step.State = StepState.Ошибка;
-                        step.Message = result.Message;
-                        CheckError = $"Ошибка: {result.Message}";
-                        if (result.Kind == FailureKind.NeedsMigration) ShowUpdateDbButton = true;
-                        return false;
-                    }
-
-                    step.State = StepState.Успешно;
-                    StepIndex++;
-                }
-                return true;
-            }
-
-            finally
-            {
-                SqliteConnection.ClearAllPools();
-            }
-        }
+      
         
         public ICommand ChangeDataBase { get; private set; }
         public ICommand NavigateToPathDB { get; }

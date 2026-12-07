@@ -23,17 +23,30 @@
                 <GroupBox Style="{StaticResource GroupBoxOriginal}"
                           BorderThickness="1.5" Margin="0,10,20,0" BorderBrush="LightGray">
                     <GroupBox.Header>
-                        <TextBlock Text="Безопасность" Style="{StaticResource TextBlockDefault}"
+                        <TextBlock Text="Безопасность" Style="{StaticResource TextBlockSubTitle}"
                                    FontFamily="Bahnschrift" FontSize="17"/>
                     </GroupBox.Header>
                     <WrapPanel>
                         <StackPanel Orientation="Vertical" HorizontalAlignment="Center" Margin="10">
+                            <Button Content="Сменить пароль"/>
 
                             <Button Width="auto" Style="{StaticResource ButtonInfo}"
                                     Cursor="Hand" Content="Создать коды восстановления"
                                     hc:IconElement.Geometry="{StaticResource AllGeometry}"
                                     Command="{Binding CreateRecoveryCodes}" />
-
+                            <StackPanel x:Name="pTimeOutEdit" Orientation="Horizontal"
+                                        IsEnabled="{Binding MySettings.NoTimeOut,Converter={StaticResource Boolean2BooleanReConverter}}">
+                                <TextBlock Text="Выход из режима редактирования при бездействие через"/>
+                                <ComboBox Width="auto" Style="{StaticResource ComboBoxBaseStyle}"
+                                          SelectedIndex="{Binding MySettings.IndexTimeOut}">
+                                    <ComboBoxItem Content="5 минут"/>
+                                    <ComboBoxItem Content="15 минут"/>
+                                    <ComboBoxItem Content="30 минут"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <CheckBox x:Name="cbOutEdit"
+                                      IsChecked="{Binding MySettings.NoTimeOut}"
+                                      Content="Не выходить из режима редактирования"/>
                         </StackPanel>
                     </WrapPanel>
                 </GroupBox>
@@ -41,7 +54,7 @@
                 <GroupBox Style="{StaticResource GroupBoxOriginal}"
                           BorderThickness="1.5" Margin="0,10,20,0" BorderBrush="LightGray">
                     <GroupBox.Header>
-                        <TextBlock Text="Главное меню" Style="{StaticResource TextBlockDefault}"
+                        <TextBlock Text="Главное меню" Style="{StaticResource TextBlockSubTitle}"
                                    FontFamily="Bahnschrift" FontSize="17"/>
                     </GroupBox.Header>
                     <StackPanel Orientation="Vertical" HorizontalAlignment="Left" Margin="10,0">
@@ -89,6 +102,27 @@
                         </ListView>
                         <Button Content="Сохранить" Command="{Binding SaveMenuImages}"/>
                     </StackPanel>
+                </GroupBox>
+                <GroupBox Style="{StaticResource GroupBoxOriginal}">
+                    <GroupBox.Header>
+                        <TextBlock Text="База Данных" Style="{StaticResource TextBlockSubTitle}" FontFamily="Bahnschrift"/>
+                    </GroupBox.Header>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0">
+                            <TextBlock Text="{Binding DbBackupPath}"/>
+                            <Button Content="Изменить папку с резервом БД" Command="{Binding CreateBackupDbPathCommand}"/>
+                            <ComboBox ItemsSource="{Binding DataBaseTablesName}"/>
+                            <hc:ButtonGroup>
+                                <Button Content="Экспорт данных"/>
+                                <Button Content="Импорт данных"/>
+                            </hc:ButtonGroup>
+                            
+                        </StackPanel>
+                    </Grid>
                 </GroupBox>
             </StackPanel>
             <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom">

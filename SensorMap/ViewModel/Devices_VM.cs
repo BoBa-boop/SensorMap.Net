@@ -4,6 +4,7 @@ using HandyControl.Data;
 using Microsoft.EntityFrameworkCore;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
+using SensorMap.CustomControls;
 using SensorMap.Interfaces;
 using SensorMap.Model;
 using SensorMap.Services;
@@ -75,7 +76,7 @@ namespace SensorMap.ViewModel
 
             OpenFullScreen = new RelayCommand<byte[]>((image) =>
             {
-                _imgManag.OpenFullScreen(_imgManag.CreateImageFromBytes(image!));
+                ImageViewerCustom.Show(_imgManag.CreateImageFromBytes(image!), "Просмотр");
             }, (image) => { return image != null; });
 
             ShowAllFiles = new RelayCommand(() =>

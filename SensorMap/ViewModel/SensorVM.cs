@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Internal;
 using NLog;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
+using SensorMap.CustomControls;
 using SensorMap.EF;
 using SensorMap.Interfaces;
 using SensorMap.Model;
@@ -194,7 +195,7 @@ namespace SensorMap.ViewModel
             });
             OpenFullScreen = new RelayCommand<byte[]>((image) =>
             {
-                imgManag.OpenFullScreen(imgManag.CreateImageFromBytes(image!));
+                ImageViewerCustom.Show(imgManag.CreateImageFromBytes(image!), "Просмотр");
             }, (image) => { return image != null; });
 
 

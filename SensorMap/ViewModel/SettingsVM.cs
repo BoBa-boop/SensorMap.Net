@@ -4,6 +4,7 @@ using HandyControl.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Internal;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.Extensions.Configuration;
 using NLog;
 using ReactiveUI;
@@ -14,16 +15,19 @@ using SensorMap.Model;
 using SensorMap.Properties;
 using SensorMap.Services;
 using SensorMap.Services.UpdateService;
+using SensorMap.View;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reactive.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using System.Windows.Shapes;
+using INavigation = SensorMap.Interfaces.INavigation;
 using Path = System.IO.Path;
 
 namespace SensorMap.ViewModel
@@ -33,13 +37,13 @@ namespace SensorMap.ViewModel
         private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
         private readonly IAppDbContextFactory dbContextFactory;
         private readonly Updater _updater = new();
+        private INavigation nav;
         private IAuthorization _auth;
         private IJsonSerialization _json;
         private SettingsApp? settings;
+        public int RecoveryCodesLeft => _auth.CountRecoveryCode();
         private string _backupPath = AppPaths.BackupDbPath;
         [Reactive]public SettingsApp? MySettings { get => settings; set => settings = value; }
-        [Reactive]
-        public ObservableCollection<string> DataBaseTablesName { get => dataBaseTablesName; set => this.RaiseAndSetIfChanged(ref dataBaseTablesName, value); }
         [Reactive] public string DbBackupPath { get =>  _backupPath;  set => this.RaiseAndSetIfChanged(ref _backupPath, value); }
         #region Updater
         public string VersionText => _updater.CurrentVersion is { } v ? $"Версия {v}" : "Версия: режим отладки";
@@ -64,12 +68,16 @@ namespace SensorMap.ViewModel
             set => this.RaiseAndSetIfChanged(ref updStatus, value);
         }
         #endregion
-        public SettingsVM(IAuthorization authorization, IJsonSerialization jsonSerialization,IAppDbContextFactory appDb)
+        public SettingsVM(IAuthorization authorization, IJsonSerialization jsonSerialization, EditIdleService idle, IAppDbContextFactory appDb,INavigation _nav)
         {
             _auth = authorization;
+            nav = _nav;
             dbContextFactory = appDb;
             _json = jsonSerialization;
-            GetTablesName();
+
+
+            
+
             if (Path.Exists(SettingsApp.SettingsPath)) MySettings = _json.ReadFromJsonFile<SettingsApp>(SettingsApp.SettingsPath);
             else 
             {
@@ -77,9 +85,25 @@ namespace SensorMap.ViewModel
                 MySettings.MenuImages = new(new[] { "", "", "" });
                 _json.WriteToJsonFile<SettingsApp>(SettingsApp.SettingsPath, MySettings);
             }
-
-            CreateRecoveryCodes = new RelayCommand(() => _auth.GenerateRecoveryCodes());
-            SaveMenuImages = new RelayCommand(() => _json.WriteToJsonFile(SettingsApp.SettingsPath, MySettings));
+            CreateRecoveryCodes = new RelayCommand(() => 
+            {
+                _auth.GenerateRecoveryCodes();
+                this.RaisePropertyChanged(nameof(RecoveryCodesLeft));
+            });
+            SaveSettings = new RelayCommand(() => 
+            {
+                try
+                {
+                    _json.WriteToJsonFile(SettingsApp.SettingsPath, MySettings);
+                    idle.ApplySettings();
+                    Growl.Success("Настройки сохранены");
+                }
+                catch(Exception ex)
+                {
+                    Growl.Error("Ошибка при сохранение!");
+                    Logger.Error(ex.Message);
+                }
+            });
             CheckUpdateCommand = new RelayCommand(async () => await CheckForUpdates(askUser: true));
             CreateBackupDbPathCommand = new RelayCommand(() =>
             {
@@ -93,35 +117,18 @@ namespace SensorMap.ViewModel
                     Settings.Default.Save();
                 }
             });
-        }
-
-        private void GetTablesName()
-        {
-            using var db = dbContextFactory.CreateReadableContext(DbCheckHelper.ReadOnlyConnectionString(AppPaths.GetDbPath()));
-            var expected = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
-            foreach (var entity in db.Model.GetEntityTypes())
+            ChangePasswordCommand = new RelayCommand(() => 
             {
-                var table = entity.GetTableName();
-                if (table == null) continue; 
-
-                var storeId = StoreObjectIdentifier.Table(table, entity.GetSchema());
-                if (!expected.TryGetValue(table, out var cols))
-                    expected[table] = cols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-                foreach (var prop in entity.GetProperties())
-                {
-                    var col = prop.GetColumnName(storeId);
-                    if (col != null) cols.Add(col);
-                }
-                DataBaseTablesName.Add(table);
-            }
+                nav.ShowDialog<AuthorizationWindow, AuthVM>(AuthVM.AuthMode.ChangePassword);
+                this.RaisePropertyChanged(nameof(RecoveryCodesLeft));
+            });
         }
 
         public ICommand CreateRecoveryCodes { get;private set; }
-        public ICommand SaveMenuImages { get; }
+        public ICommand SaveSettings { get; }
         public ICommand CheckUpdateCommand { get; }
         public ICommand CreateBackupDbPathCommand { get; }
-
+        public ICommand ChangePasswordCommand { get; }
         public async Task CheckForUpdates(bool askUser)
         {
             if (IsBusy) return;

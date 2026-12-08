@@ -12,10 +12,12 @@ using SensorMap.Logging;
 using SensorMap.Model;
 using SensorMap.Properties;
 using SensorMap.Services;
+using SensorMap.Services.UpdateService;
 using SensorMap.View;
 using SensorMap.ViewModel;
 using System.IO;
 using System.Reflection;
+using System.Runtime;
 using System.Windows;
 using System.Windows.Shapes;
 using Velopack;
@@ -32,6 +34,8 @@ namespace SensorMap
     {
         protected Mutex? Mutex;
         private ServiceProvider _serviceProvider = null!;
+        private SettingsApp MySettings;
+        private string CurrentVersion() => new Updater().CurrentVersion ?? Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "debug";
         protected override void OnStartup(StartupEventArgs e)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(SettingsApp.SettingsPath)!);
@@ -51,7 +55,7 @@ namespace SensorMap
             IServiceCollection services = new ServiceCollection();
             ConfigurationServiceces(services);
             _serviceProvider = services.BuildServiceProvider();
-            
+            _serviceProvider.GetRequiredService<EditIdleService>();
             if (IsStartOneApp(e))
             {
                 if (Settings.Default.UpgradeRequired)
@@ -68,7 +72,21 @@ namespace SensorMap
                 AnalyzeDataBase();
             }
         }
-
+        private SettingsApp LoadAppSettings()
+        {
+            var json = _serviceProvider.GetRequiredService<IJsonSerialization>();
+            return Path.Exists(SettingsApp.SettingsPath)
+                ? json.ReadFromJsonFile<SettingsApp>(SettingsApp.SettingsPath) ?? new SettingsApp()
+                : new SettingsApp();
+        }
+        private void SaveCheckedVersion()
+        {
+            // перечитываем файл, чтобы не затереть изменения, сделанные в настройках
+            var s = LoadAppSettings();
+            s.AppVersion = CurrentVersion();
+            _serviceProvider.GetRequiredService<IJsonSerialization>()
+                .WriteToJsonFile(SettingsApp.SettingsPath, s);
+        }
         private async void AnalyzeDataBase()
         {
 
@@ -76,8 +94,10 @@ namespace SensorMap
             var data = _serviceProvider.GetRequiredService<IDataService>();
             var provider = _serviceProvider.GetRequiredService<IDataBaseProvider>();
             var currentPath = Settings.Default.CurrentDbPath;
+            
             var navigation = _serviceProvider.GetRequiredService<INavigation>();
             var checkedService = _serviceProvider.GetRequiredService<IDbCheckService>();
+           
             try
             {
                 if (string.IsNullOrEmpty(factory.DbPath))
@@ -99,8 +119,15 @@ namespace SensorMap
                     factory.SetDbPath(path);
                     AppPaths.SaveDbPath(path);
                 }
+                var appSettings = LoadAppSettings();
+                bool appUpdated = appSettings.AppVersion != CurrentVersion();
+                bool skipCheck = !appSettings.IsNeedCheckDb && !appUpdated && File.Exists(factory.DbPath);
 
-
+                if (skipCheck)
+                {
+                    data.IsDataBaseConnect = true;
+                    return;
+                }
                 Growl.Ask(new GrowlInfo
                 {
                     Message = $"Проверка БД...",
@@ -125,6 +152,7 @@ namespace SensorMap
                 if (result.Ok)
                 {
                     data.IsDataBaseConnect = true;
+                    SaveCheckedVersion();
                     Growl.Success("Проверка БД завершена успешно.");
                 }
                 else if (result.Kind == FailureKind.NeedsMigration)
@@ -170,7 +198,8 @@ namespace SensorMap
                 Growl.Clear();
                 if (result.Ok)
                 {
-                    data.IsDataBaseConnect = true;
+                    data.IsDataBaseConnect = true; 
+                    SaveCheckedVersion();
                     Growl.Success("БД обновлена, проверка завершена успешно.");
                 }
                 else
@@ -222,6 +251,7 @@ namespace SensorMap
             services.AddTransient<IAuthorization, AuthorizationService>();
             services.AddSingleton<IFileManagment, FileManagmentService>();
             services.AddTransient<IClipboard, ClipboardService>();
+            services.AddSingleton<EditIdleService>();
             // Регистрация для создания VM без параметров
             services.AddSingleton<Func<Type, ReactiveObject>>(serviceProvider => viewModelType =>
             (ReactiveObject)serviceProvider.GetRequiredService(viewModelType));

@@ -15,6 +15,7 @@ namespace SensorMap.Interfaces
         IReadOnlyList<string> GenerateRecoveryCodes();
         bool VerifyRecoveryCode(string code);
         int CountRecoveryCode();
+        void ConsumeRecoveryCode(string code);
     }
 
 }

@@ -50,6 +50,17 @@ namespace SensorMap.Services
 
             dialogWindow.ShowDialog();
         }
-        
+
+        public void ShowDialog<TWindow, TViewModel>(object parameter)
+            where TWindow : Window
+            where TViewModel : class
+        {
+            if (_mainWindow == null) return;
+            var dialogWindow = _serviceProvider.GetRequiredService<TWindow>();
+            var viewModel = _vmFactWithParam.Invoke(typeof(TViewModel), parameter);
+            dialogWindow.ShowInTaskbar = false;
+            dialogWindow.DataContext = viewModel;
+            dialogWindow.ShowDialog();
+        }
     }
 }

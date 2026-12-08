@@ -18,6 +18,7 @@
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
+                <RowDefinition Height="30"/>
             </Grid.RowDefinitions>
             <StackPanel HorizontalAlignment="Left">
                 <GroupBox Style="{StaticResource GroupBoxOriginal}"
@@ -28,12 +29,15 @@
                     </GroupBox.Header>
                     <WrapPanel>
                         <StackPanel Orientation="Vertical" HorizontalAlignment="Center" Margin="10">
-                            <Button Content="Сменить пароль"/>
-
-                            <Button Width="auto" Style="{StaticResource ButtonInfo}"
-                                    Cursor="Hand" Content="Создать коды восстановления"
+                            <Button Width="auto" Style="{StaticResource ButtonInfo}" Cursor="Hand"
+                                    Content="Сменить пароль" Margin="0,0,0,8"
+                                    Command="{Binding ChangePasswordCommand}"/>
+                            <Button Width="auto" Style="{StaticResource ButtonInfo}" Cursor="Hand"
+                                    Content="Создать коды восстановления"
                                     hc:IconElement.Geometry="{StaticResource AllGeometry}"
-                                    Command="{Binding CreateRecoveryCodes}" />
+                                    Command="{Binding CreateRecoveryCodes}"/>
+                            <TextBlock Margin="0,6,0,0"
+                                       Text="{Binding RecoveryCodesLeft, StringFormat=Осталось кодов: {0}}"/>
                             <StackPanel x:Name="pTimeOutEdit" Orientation="Horizontal"
                                         IsEnabled="{Binding MySettings.NoTimeOut,Converter={StaticResource Boolean2BooleanReConverter}}">
                                 <TextBlock Text="Выход из режима редактирования при бездействие через"/>
@@ -65,7 +69,6 @@
                                   AlternationCount="4"
                                   Background="Transparent"
                                   Style="{x:Null}">
-                            <!-- Отключаем выделение и клики на уровне ListViewItem -->
                             <ListView.ItemContainerStyle>
                                 <Style TargetType="ListViewItem">
                                     <Setter Property="Template">
@@ -100,7 +103,6 @@
                                 </DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
-                        <Button Content="Сохранить" Command="{Binding SaveMenuImages}"/>
                     </StackPanel>
                 </GroupBox>
                 <GroupBox Style="{StaticResource GroupBoxOriginal}">
@@ -115,12 +117,7 @@
                         <StackPanel Grid.Row="0">
                             <TextBlock Text="{Binding DbBackupPath}"/>
                             <Button Content="Изменить папку с резервом БД" Command="{Binding CreateBackupDbPathCommand}"/>
-                            <ComboBox ItemsSource="{Binding DataBaseTablesName}"/>
-                            <hc:ButtonGroup>
-                                <Button Content="Экспорт данных"/>
-                                <Button Content="Импорт данных"/>
-                            </hc:ButtonGroup>
-                            
+                            <CheckBox IsChecked="{Binding MySettings.IsNeedCheckDb}" Content="Проверка БД при запуске"/>
                         </StackPanel>
                     </Grid>
                 </GroupBox>
@@ -144,6 +141,12 @@
                 <Button Content="Проверить обновления" Margin="0,8,0,0"
             Command="{Binding CheckUpdateCommand}"
             IsEnabled="{Binding IsBusy,Converter={StaticResource Boolean2BooleanReConverter}}"/>
+            </StackPanel>
+            <StackPanel Grid.Row="2"
+                        Margin="5,0"
+                        Background="{StaticResource BackgroundBrush}" 
+                        Orientation="Horizontal">
+                <Button x:Name="SaveBtn" Content="Сохранить настройки" Command="{Binding SaveSettings}"/>
             </StackPanel>
         </Grid>
     </hc:TransitioningContentControl>

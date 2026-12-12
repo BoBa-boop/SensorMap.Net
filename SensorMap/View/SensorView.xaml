@@ -107,6 +107,7 @@
                                                 <TextBlock Text="Используется на:" Style="{StaticResource TextBlockSubTitle}"/>
                                             </GroupBox.Header>
                                             <ListBox Background="Transparent"
+                                                     HorizontalAlignment="Left"
                                  Style="{StaticResource WrapPanelHorizontalListBox}"
                                  BorderThickness="0"
                                  ItemsSource="{Binding FilteredMechanisms,UpdateSourceTrigger=PropertyChanged}">

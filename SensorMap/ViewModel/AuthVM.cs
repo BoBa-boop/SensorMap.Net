@@ -89,12 +89,12 @@ namespace SensorMap.ViewModel
                         }
                         _authorization.ChangePassword(text);
 
-                        if (_pendingRecoveryCode != null)          // вход по коду: теперь код можно сжечь
+                        if (_pendingRecoveryCode != null) 
                         {
                             _authorization.ConsumeRecoveryCode(_pendingRecoveryCode);
                             _pendingRecoveryCode = null;
                         }
-                        if (_isFirstSetup)                          // коды создаём только один раз
+                        if (_isFirstSetup)
                             _authorization.GenerateRecoveryCodes();
 
                         Succeed();
@@ -102,7 +102,7 @@ namespace SensorMap.ViewModel
                     case AuthMode.EnterRecoveryCode:
                         if (_authorization.VerifyRecoveryCode(text))
                         {
-                            _pendingRecoveryCode = text;           // пока не сжигаем
+                            _pendingRecoveryCode = text;
                             Mode = AuthMode.CreatePassword;
                             UIMessageState = "Введите новый пароль";
                         }

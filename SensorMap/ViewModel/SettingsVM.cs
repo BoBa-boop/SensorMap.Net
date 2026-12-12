@@ -36,8 +36,13 @@ namespace SensorMap.ViewModel
     {
         private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
         private readonly IAppDbContextFactory dbContextFactory;
-        private readonly Updater _updater = new();
+#if DEBUG
+        private readonly Updater _updater = new(simulate: true) { SimulateFailure = true};
+#else
+private readonly Updater _updater = new();
+#endif
         private INavigation nav;
+        private IDataService _dataService;
         private IAuthorization _auth;
         private IJsonSerialization _json;
         private SettingsApp? settings;
@@ -51,16 +56,15 @@ namespace SensorMap.ViewModel
         public bool IsBusy
         {
             get { return isBusy; }
-            set { isBusy = value; }
+            set => this.RaiseAndSetIfChanged(ref isBusy, value);
         }
         private int progress;
         public int Progress
         {
             get { return progress; }
-            set { progress = value; }
+            set => this.RaiseAndSetIfChanged(ref progress, value);
         }
         private string updStatus = string.Empty;
-        private ObservableCollection<string> dataBaseTablesName = new ObservableCollection<string>();
 
         [Reactive]public string UpdateStatus
         {
@@ -68,15 +72,15 @@ namespace SensorMap.ViewModel
             set => this.RaiseAndSetIfChanged(ref updStatus, value);
         }
         #endregion
-        public SettingsVM(IAuthorization authorization, IJsonSerialization jsonSerialization, EditIdleService idle, IAppDbContextFactory appDb,INavigation _nav)
+        public SettingsVM(IAuthorization authorization,
+            IJsonSerialization jsonSerialization, EditIdleService idle,
+            IAppDbContextFactory appDb,INavigation _nav,IDataService data)
         {
             _auth = authorization;
+            _dataService = data;
             nav = _nav;
             dbContextFactory = appDb;
             _json = jsonSerialization;
-
-
-            
 
             if (Path.Exists(SettingsApp.SettingsPath)) MySettings = _json.ReadFromJsonFile<SettingsApp>(SettingsApp.SettingsPath);
             else 
@@ -117,10 +121,12 @@ namespace SensorMap.ViewModel
                     Settings.Default.Save();
                 }
             });
-            ChangePasswordCommand = new RelayCommand(() => 
+            ChangePasswordCommand = new RelayCommand(() =>
             {
+                _dataService.ActivateBlur = true;
                 nav.ShowDialog<AuthorizationWindow, AuthVM>(AuthVM.AuthMode.ChangePassword);
                 this.RaisePropertyChanged(nameof(RecoveryCodesLeft));
+                _dataService.ActivateBlur = false;
             });
         }
 
@@ -154,7 +160,12 @@ namespace SensorMap.ViewModel
                     return;
                 }
                 UpdateStatus = "Скачивание...";
-                await _updater.DownloadAsync(p => App.Current.Dispatcher.Invoke(() => Progress = p));
+                bool status = await _updater.DownloadAsync(p => App.Current.Dispatcher.Invoke(() => Progress = p));
+                if(status == false)
+                {
+                    UpdateStatus = "Не удалось скачать обновление";
+                    return;
+                }
                 UpdateStatus = "Установка, приложение перезапуститься...";
                 _updater.ApplyAndRestart();
             }

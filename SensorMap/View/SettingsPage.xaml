@@ -11,7 +11,331 @@
              xmlns:hc="https://handyorg.github.io/handycontrol"
              d:DesignHeight="450" d:DesignWidth="800"
              d:DataContext="{d:DesignInstance vm:SettingsVM}">
-    <hc:TransitioningContentControl TransitionMode="Bottom2Top" Margin="10">
+    <UserControl.Resources>
+
+        <!-- Пункт боковой панели -->
+        <Style x:Key="NavItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="brd" CornerRadius="6" Padding="0,10" Background="Transparent">
+                            <Grid>
+                                <Border x:Name="bar" Width="3" Height="18" CornerRadius="2"
+                                        HorizontalAlignment="Left" Margin="4,0,0,0"
+                                        Background="{StaticResource AccentBrush}" Visibility="Collapsed"/>
+                                <ContentPresenter Margin="18,0,10,0" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="brd" Property="Background" Value="#14000000"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="brd" Property="Background" Value="White"/>
+                                <Setter TargetName="bar" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Карточка настройки -->
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E0E0E0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="16,12"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+
+        <!-- Заголовок раздела -->
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Bahnschrift"/>
+            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,16"/>
+        </Style>
+
+        <!-- Название настройки -->
+        <Style x:Key="RowTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+        </Style>
+
+        <!-- Пояснение к настройке -->
+        <Style x:Key="RowHint" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="#777"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+        </Style>
+    </UserControl.Resources>
+    <hc:TransitioningContentControl TransitionMode="Bottom2Top">
+        <Grid Margin="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ============ БОКОВАЯ ПАНЕЛЬ ============ -->
+            <Border Grid.Column="0" Background="WhiteSmoke" CornerRadius="10" Padding="8" Margin="0,0,12,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Настройки"
+                               FontFamily="Bahnschrift" FontSize="20" FontWeight="SemiBold"
+                               Margin="12,8,0,14"/>
+
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <Button Content="Сохранить" 
+                                Cursor="Hand"  Width="160"
+                                HorizontalAlignment="Left"
+                                Margin="12,0"
+                                Style="{StaticResource ButtonInfo}"
+                                Command="{Binding SaveSettings}"/>
+                        
+                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding VersionText}"
+                                   Foreground="{StaticResource AccentBrush}"
+                                   FontSize="12" Margin="12,8,0,4"/>
+                    </StackPanel>
+                    <ListBox x:Name="nav" SelectedIndex="0" 
+                             BorderThickness="0" Background="Transparent"
+                             ItemContainerStyle="{StaticResource NavItemStyle}">
+                        <ListBoxItem Tag="Security">
+                            <TextBlock Text="Безопасность" FontSize="14"/>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="Database">
+                            <TextBlock Text="База данных" FontSize="14"/>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="Interface">
+                            <TextBlock Text="Интерфейс" FontSize="14"/>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="About">
+                            <TextBlock Text="Обновления" FontSize="14"/>
+                        </ListBoxItem>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <!-- ============ СОДЕРЖИМОЕ ============ -->
+            <Grid Grid.Column="1">
+
+                <!--Безопасность-->
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              Visibility="{Binding SelectedItem.Tag, ElementName=nav,
+                                           Converter={StaticResource StringIsStringVis},
+                                           ConverterParameter=Security}">
+                    <StackPanel Margin="0,0,10,0">
+                        <TextBlock Text="Безопасность" Style="{StaticResource SectionTitle}"/>
+
+                        <!-- Пароль -->
+                        <Border Style="{StaticResource CardStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Пароль редактора" Style="{StaticResource RowTitle}"/>
+                                    <TextBlock Text="Для входа в режим редактирования. Коды восстановления при смене не меняются."
+                                               Style="{StaticResource RowHint}"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Сменить пароль" Cursor="Hand"
+                                        VerticalAlignment="Center" Margin="16,0,0,0"
+                                        Style="{StaticResource ButtonInfo}"
+                                        Command="{Binding ChangePasswordCommand}"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Коды восстановления -->
+                        <Border Style="{StaticResource CardStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Коды восстановления" Style="{StaticResource RowTitle}"/>
+                                    <TextBlock Text="{Binding RecoveryCodesLeft, StringFormat=Осталось кодов: {0}}"
+                                               Style="{StaticResource RowHint}"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Создать новые" Cursor="Hand"
+                                        VerticalAlignment="Center" Margin="16,0,0,0"
+                                        Style="{StaticResource ButtonInfo}"
+                                        Command="{Binding CreateRecoveryCodes}"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Автовыход -->
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Не выходить из редактора автоматически"
+                                                   Style="{StaticResource RowTitle}"/>
+                                        <TextBlock Text="Отключает выход из режима редактирования при бездействии."
+                                                   Style="{StaticResource RowHint}"/>
+                                    </StackPanel>
+                                    <ToggleButton Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0"
+                                                  Style="{StaticResource ToggleButtonSwitch}"
+                                                  IsChecked="{Binding MySettings.NoTimeOut}"/>
+                                </Grid>
+
+                                <Separator Margin="0,12" Background="#EEE"/>
+
+                                <Grid IsEnabled="{Binding MySettings.NoTimeOut,
+                                                  Converter={StaticResource Boolean2BooleanReConverter}}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Время бездействия" Style="{StaticResource RowTitle}"/>
+                                        <TextBlock Text="Через сколько режим редактирования отключится сам."
+                                                   Style="{StaticResource RowHint}"/>
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="1" Width="150" VerticalAlignment="Center" Margin="16,0,0,0"
+                                              SelectedIndex="{Binding MySettings.IndexTimeOut}">
+                                        <ComboBoxItem Content="5 минут"/>
+                                        <ComboBoxItem Content="15 минут"/>
+                                        <ComboBoxItem Content="30 минут"/>
+                                    </ComboBox>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!--База данных-->
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              Visibility="{Binding SelectedItem.Tag, ElementName=nav,
+                                           Converter={StaticResource StringIsStringVis},
+                                           ConverterParameter=Database}">
+                    <StackPanel Margin="0,0,10,0">
+                        <TextBlock Text="База данных" Style="{StaticResource SectionTitle}"/>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Проверять БД при запуске" Style="{StaticResource RowTitle}"/>
+                                    <TextBlock Text="После обновления приложения проверка выполняется в любом случае."
+                                               Style="{StaticResource RowHint}"/>
+                                </StackPanel>
+                                <ToggleButton Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0"
+                                              Style="{StaticResource ToggleButtonSwitch}"
+                                              IsChecked="{Binding MySettings.IsNeedCheckDb}"/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!--Интерфейс-->
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              Visibility="{Binding SelectedItem.Tag, ElementName=nav,
+                                           Converter={StaticResource StringIsStringVis},
+                                           ConverterParameter=Interface}">
+                    <StackPanel Margin="0,0,10,0">
+                        <TextBlock Text="Интерфейс" Style="{StaticResource SectionTitle}"/>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="Изображения в главном меню" Style="{StaticResource RowTitle}"/>
+                                <TextBlock Text="Нажмите на плитку, чтобы выбрать картинку."
+                                           Style="{StaticResource RowHint}" Margin="0,2,0,10"/>
+
+                                <ListView ItemsSource="{Binding MySettings.MenuImages, UpdateSourceTrigger=PropertyChanged}"
+                                          x:Name="lv"
+                                          BorderThickness="0"
+                                          AlternationCount="4"
+                                          Background="Transparent"
+                                          Style="{x:Null}">
+                                    <ListView.ItemContainerStyle>
+                                        <Style TargetType="ListViewItem">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ListViewItem">
+                                                        <ContentPresenter/>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </ListView.ItemContainerStyle>
+                                    <ListView.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <hc:FlexPanel/>
+                                        </ItemsPanelTemplate>
+                                    </ListView.ItemsPanel>
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Width="90" Height="90" Margin="0,0,8,8">
+                                                <Border Background="{StaticResource BackgroundBrush}"
+                                                        BorderBrush="{StaticResource BorderBrush}"
+                                                        BorderThickness="1"/>
+                                                <Image Source="{Binding}" Stretch="UniformToFill"/>
+                                                <Button BorderThickness="0" Height="80" Width="80"
+                                                        Background="Transparent" Cursor="Hand"
+                                                        Tag="{Binding (ItemsControl.AlternationIndex),
+                                                              RelativeSource={RelativeSource AncestorType=ListViewItem}}"
+                                                        Click="ImageSelector_ImageSelected"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!--Обновления-->
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              Visibility="{Binding SelectedItem.Tag, ElementName=nav,
+                                           Converter={StaticResource StringIsStringVis},
+                                           ConverterParameter=About}">
+                    <StackPanel Margin="0,0,10,0">
+                        <TextBlock Text="Обновления" Style="{StaticResource SectionTitle}"/>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding VersionText}" Style="{StaticResource RowTitle}"/>
+                                        <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource RowHint}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="Проверить обновления" Cursor="Hand"
+                                            VerticalAlignment="Center" Margin="16,0,0,0"
+                                            Style="{StaticResource ButtonInfo}"
+                                            Command="{Binding CheckUpdateCommand}"
+                                            IsEnabled="{Binding IsBusy,
+                                                        Converter={StaticResource Boolean2BooleanReConverter}}"/>
+                                </Grid>
+
+                                <ProgressBar Value="{Binding Progress}"
+                                             IsIndeterminate="True"
+                                             Maximum="100" Height="6" Margin="0,12,0,0"
+                                             Visibility="{Binding IsBusy,
+                                                          Converter={StaticResource Boolean2VisibilityConverter}}"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </hc:TransitioningContentControl>
+    <!--<hc:TransitioningContentControl TransitionMode="Bottom2Top" Margin="10">
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition/>
@@ -126,7 +450,7 @@
                 <TextBlock Text="{Binding VersionText}" Foreground="{StaticResource AccentBrush}"/>
                 <TextBlock Text="{Binding UpdateStatus}" Margin="0,4,0,0"/>
 
-                <ProgressBar Value="{Binding Progress}" Maximum="100" Height="6" Margin="0,4,0,0">
+                <ProgressBar Value="{Binding Progress}" IsIndeterminate="True"  Maximum="100" Height="6" Margin="0,4,0,0">
                     <ProgressBar.Style>
                         <Style TargetType="ProgressBar" BasedOn="{StaticResource BaseStyle}">
                             <Setter Property="Visibility" Value="Collapsed"/>
@@ -149,5 +473,5 @@
                 <Button x:Name="SaveBtn" Content="Сохранить настройки" Command="{Binding SaveSettings}"/>
             </StackPanel>
         </Grid>
-    </hc:TransitioningContentControl>
+    </hc:TransitioningContentControl>-->
 </UserControl>

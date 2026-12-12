@@ -1,4 +1,4 @@
-using System;
+п»їusing System;
 using System.Text.Json.Serialization;
 
 namespace SensorMap.Model
@@ -12,7 +12,7 @@ namespace SensorMap.Model
     }
 
     /// <summary>
-    /// Одна запись журнала. В файл пишется как одна JSON-строка.
+    /// РћРґРЅР° Р·Р°РїРёСЃСЊ Р¶СѓСЂРЅР°Р»Р°. Р’ С„Р°Р№Р» РїРёС€РµС‚СЃСЏ РєР°Рє РѕРґРЅР° JSON-СЃС‚СЂРѕРєР°.
     /// </summary>
     public class DbActionLogs
     {
@@ -20,22 +20,22 @@ namespace SensorMap.Model
 
         public DbActionKind Kind { get; set; }
 
-        /// <summary>Тип объекта по-русски: "Датчик", "Сектор"... (пусто для ошибок).</summary>
+        /// <summary>РўРёРї РѕР±СЉРµРєС‚Р° РїРѕ-СЂСѓСЃСЃРєРё: "Р”Р°С‚С‡РёРє", "РЎРµРєС‚РѕСЂ"... (РїСѓСЃС‚Рѕ РґР»СЏ РѕС€РёР±РѕРє).</summary>
         public string EntityType { get; set; } = "";
 
-        /// <summary>Готовый текст для показа пользователю.</summary>
+        /// <summary>Р“РѕС‚РѕРІС‹Р№ С‚РµРєСЃС‚ РґР»СЏ РїРѕРєР°Р·Р° РїРѕР»СЊР·РѕРІР°С‚РµР»СЋ.</summary>
         public string Description { get; set; } = "";
 
-        /// <summary>Технические детали (полный текст исключения). Только для ошибок.</summary>
+        /// <summary>РўРµС…РЅРёС‡РµСЃРєРёРµ РґРµС‚Р°Р»Рё (РїРѕР»РЅС‹Р№ С‚РµРєСЃС‚ РёСЃРєР»СЋС‡РµРЅРёСЏ). РўРѕР»СЊРєРѕ РґР»СЏ РѕС€РёР±РѕРє.</summary>
         public string? Technical { get; set; }
 
         [JsonIgnore]
         public string KindText => Kind switch
         {
-            DbActionKind.Add => "Добавление",
-            DbActionKind.Change => "Изменение",
-            DbActionKind.Delete => "Удаление",
-            DbActionKind.Error => "Ошибка",
+            DbActionKind.Add => "Р”РѕР±Р°РІР»РµРЅРёРµ",
+            DbActionKind.Change => "РР·РјРµРЅРµРЅРёРµ",
+            DbActionKind.Delete => "РЈРґР°Р»РµРЅРёРµ",
+            DbActionKind.Error => "РћС€РёР±РєР°",
             _ => ""
         };
     }

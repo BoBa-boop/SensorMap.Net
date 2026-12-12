@@ -1,4 +1,4 @@
-using SensorMap.Interfaces;
+п»їusing SensorMap.Interfaces;
 using SensorMap.Logging;
 using SensorMap.Model;
 using System;
@@ -16,7 +16,7 @@ namespace SensorMap.Services
     {
         private const int BatchSize = 100;
 
-        // Путь должен совпадать с fileName у target "dbLog" в nlog.config
+        // РџСѓС‚СЊ РґРѕР»Р¶РµРЅ СЃРѕРІРїР°РґР°С‚СЊ СЃ fileName Сѓ target "dbLog" РІ nlog.config
         private readonly string _filePath = Path.Combine(AppPaths.DataDir, "LogDb.txt");
 
         private int _loadedFromIndex;
@@ -68,8 +68,8 @@ namespace SensorMap.Services
         }
 
         /// <summary>
-        /// Формат строки NLog: "{longdate}|{level}|{logger}|{message}".
-        /// Новые записи: message = JSON. Старые записи: message = обычный текст.
+        /// Р¤РѕСЂРјР°С‚ СЃС‚СЂРѕРєРё NLog: "{longdate}|{level}|{logger}|{message}".
+        /// РќРѕРІС‹Рµ Р·Р°РїРёСЃРё: message = JSON. РЎС‚Р°СЂС‹Рµ Р·Р°РїРёСЃРё: message = РѕР±С‹С‡РЅС‹Р№ С‚РµРєСЃС‚.
         /// </summary>
         private static DbActionLogs? ParseLine(string line)
         {
@@ -84,7 +84,7 @@ namespace SensorMap.Services
                 if (parsed != null) return parsed;
             }
 
-            // Старый формат
+            // РЎС‚Р°СЂС‹Р№ С„РѕСЂРјР°С‚
             if (!DateTime.TryParse(parts[0], out var ts)) return null;
 
             return new DbActionLogs
@@ -99,13 +99,13 @@ namespace SensorMap.Services
 
         private static DbActionKind GuessKind(string text)
         {
-            if (text.Contains("Добавление", StringComparison.OrdinalIgnoreCase)) return DbActionKind.Add;
-            if (text.Contains("Удаление", StringComparison.OrdinalIgnoreCase)) return DbActionKind.Delete;
+            if (text.Contains("Р”РѕР±Р°РІР»РµРЅРёРµ", StringComparison.OrdinalIgnoreCase)) return DbActionKind.Add;
+            if (text.Contains("РЈРґР°Р»РµРЅРёРµ", StringComparison.OrdinalIgnoreCase)) return DbActionKind.Delete;
             return DbActionKind.Change;
         }
 
         /// <summary>
-        /// Чтение без блокировки: NLog может писать в этот файл в тот же момент.
+        /// Р§С‚РµРЅРёРµ Р±РµР· Р±Р»РѕРєРёСЂРѕРІРєРё: NLog РјРѕР¶РµС‚ РїРёСЃР°С‚СЊ РІ СЌС‚РѕС‚ С„Р°Р№Р» РІ С‚РѕС‚ Р¶Рµ РјРѕРјРµРЅС‚.
         /// </summary>
         private static IEnumerable<string> ReadLinesShared(string path)
         {
@@ -124,7 +124,7 @@ namespace SensorMap.Services
             if (dispatcher == null || dispatcher.CheckAccess())
                 Logs.Add(log);
             else
-                dispatcher.BeginInvoke(new Action(() => Logs.Add(log))); // не Invoke: исключаем взаимную блокировку с UI
+                dispatcher.BeginInvoke(new Action(() => Logs.Add(log))); // РЅРµ Invoke: РёСЃРєР»СЋС‡Р°РµРј РІР·Р°РёРјРЅСѓСЋ Р±Р»РѕРєРёСЂРѕРІРєСѓ СЃ UI
         }
 
         public void Dispose()

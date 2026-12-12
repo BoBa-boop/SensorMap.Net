@@ -29,7 +29,8 @@ namespace SensorMap.ViewModel
         private bool _isAuth;
         private string? _pending;
         private string uIMessageState = string.Empty;
-
+        private bool _isFirstSetup;          // пароля ещё не было
+        private string? _pendingRecoveryCode; // введённый код, сгорит после успешной смены
         [Reactive] public string UIMessageState { get => uIMessageState; set => this.RaiseAndSetIfChanged(ref uIMessageState, value); }
         [Reactive]public bool IsAuth 
         {
@@ -39,26 +40,23 @@ namespace SensorMap.ViewModel
                 this.RaiseAndSetIfChanged(ref _isAuth, value);
             }
         }
-        public enum AuthMode { Login,CreatePassword, ConfirmPassword,EnterRecoveryCode }
+        public enum AuthMode { Login,CreatePassword, ConfirmPassword,EnterRecoveryCode, ChangePassword }
         [Reactive] public AuthMode Mode { get; set; }
         public bool IsLoginMode => Mode == AuthMode.Login;
 
 
-        public AuthVM(IDataService _data,IAuthorization authorization) 
+        public AuthVM(IDataService _data,IAuthorization authorization, AuthMode? startMode = null) 
         {
             dataService = _data;
             _authorization = authorization;
-
-            if (_authorization.IsPasswordSet) 
+            _isFirstSetup = !_authorization.IsPasswordSet;
+            if (startMode == AuthMode.ChangePassword && _authorization.IsPasswordSet)
             {
-                Mode = AuthMode.Login; 
-                UIMessageState = "Введите пароль"; 
+                Mode = AuthMode.ChangePassword;
+                UIMessageState = "Введите текущий пароль";
             }
-            else
-            {
-                Mode = AuthMode.CreatePassword;
-                UIMessageState = "Создайте пароль";
-            }
+            else if (_authorization.IsPasswordSet) { Mode = AuthMode.Login; UIMessageState = "Введите пароль"; }
+            else { Mode = AuthMode.CreatePassword; UIMessageState = "Создайте пароль"; }
 
             VerifyCommand = ReactiveCommand.Create<object>((obj) =>
             {
@@ -90,16 +88,33 @@ namespace SensorMap.ViewModel
                             break;
                         }
                         _authorization.ChangePassword(text);
-                        _authorization.GenerateRecoveryCodes();
+
+                        if (_pendingRecoveryCode != null) 
+                        {
+                            _authorization.ConsumeRecoveryCode(_pendingRecoveryCode);
+                            _pendingRecoveryCode = null;
+                        }
+                        if (_isFirstSetup)
+                            _authorization.GenerateRecoveryCodes();
+
                         Succeed();
                         break;
                     case AuthMode.EnterRecoveryCode:
                         if (_authorization.VerifyRecoveryCode(text))
                         {
+                            _pendingRecoveryCode = text;
                             Mode = AuthMode.CreatePassword;
                             UIMessageState = "Введите новый пароль";
                         }
                         else UIMessageState = "Неверный код!";
+                        break;
+                    case AuthMode.ChangePassword:
+                        if (_authorization.Authorization(text))
+                        {
+                            Mode = AuthMode.CreatePassword;
+                            UIMessageState = "Введите новый пароль";
+                        }
+                        else UIMessageState = "Неверный пароль!";
                         break;
                 }
                 
@@ -115,7 +130,7 @@ namespace SensorMap.ViewModel
                         "Восстановление пароля",MessageBoxButton.YesNo);
                     if (ask == MessageBoxResult.Yes) _authorization.GenerateRecoveryCodes();
                 }
-                if (_authorization.CountRecoveryCode() < 2) 
+                else if (_authorization.CountRecoveryCode() < 2) 
                 {
                     var ask = HandyControl.Controls.MessageBox.Show("Осталось мало кодов восстановления пароля. Создать новые коды?",
                         "Пароль", MessageBoxButton.YesNo);

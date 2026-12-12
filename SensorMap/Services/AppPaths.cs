@@ -14,6 +14,7 @@ namespace SensorMap.Services
         public static readonly string SettingsFile = Path.Combine(DataDir, "SettingsApp.json");
 
         public static readonly string DefaultDbPath = Path.Combine(DataDir, "AppDataBase.db");
+        public static readonly string BackupDbPath = Settings.Default.BackupDBPath;
 
         /// <summary>Путь к БД из настроек. Пустая строка, если пользователь ещё ничего не выбирал.</summary>
         public static string GetDbPath() => Settings.Default.CurrentDbPath ?? string.Empty;

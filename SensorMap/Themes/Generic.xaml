@@ -173,6 +173,7 @@
                             <MultiTrigger.Conditions>
                                 <Condition Property="IsSelected" Value="True"/>
                                 <Condition Property="IsMultiSelection" Value="False"/>
+                                <Condition Property="IsHighlighted" Value="False"/>
                             </MultiTrigger.Conditions>
                             <Setter TargetName="PART_Transform" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="PART_Address" Property="Background" Value="{StaticResource InfoBrush}"/>

@@ -22,11 +22,17 @@ namespace SensorMap.Services
     public class DataService :ReactiveObject, IDataService
     {
         private bool _isEdit;
+        private bool _activateBlur;
         private Mechanism _curMech;
         private Sector _curSector;
         private bool _isConnect;
         private IAppDbContextFactory _appDbContextFactory;
-
+        [Reactive]
+        public bool ActivateBlur
+        {
+            get => _activateBlur;
+            set => this.RaiseAndSetIfChanged(ref _activateBlur, value);
+        }
         [Reactive]
         public bool IsEditMode
         {

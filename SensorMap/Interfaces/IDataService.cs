@@ -15,6 +15,7 @@ namespace SensorMap.Interfaces
         Sector CurrentSector_Global { get; set; }
         object? GetOriginalEntry(DbContext dbContext,object entity);
         bool IsEditMode { get; set; }
+        bool ActivateBlur { get; set; }
         bool IsDataBaseConnect {  get; set; }
     }
 }

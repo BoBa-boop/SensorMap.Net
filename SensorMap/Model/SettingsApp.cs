@@ -20,8 +20,13 @@ namespace SensorMap.Model
 
         public static readonly string SettingsPath = Path.Combine(SettingsDir, "SettingsApp.json");
         private ObservableCollection<string> menuImg = new();
-
-		[Reactive]
+        private bool _noTimeOut;
+        private int _indexTimeOut;
+        private bool _isNeedCheckDb = true;
+        
+        [JsonProperty("Версия приложения")]
+        public string? AppVersion { get; set; }
+        [Reactive]
 		[JsonProperty("Картинки меню")]
 		public ObservableCollection<string> MenuImages
 		{
@@ -29,6 +34,11 @@ namespace SensorMap.Model
 			set { menuImg = value; }
 		}
 
-		
-	}
+        [JsonProperty("Отключить тайм-аут")]
+        [Reactive] public bool NoTimeOut { get => _noTimeOut; set => this.RaiseAndSetIfChanged(ref _noTimeOut, value); }
+        [JsonProperty("Время тайм-аута")]
+        [Reactive] public int IndexTimeOut { get => _indexTimeOut; set => this.RaiseAndSetIfChanged(ref _indexTimeOut, value); }
+        [JsonProperty("Проверка БД при запуске")]
+        [Reactive] public bool IsNeedCheckDb { get => _isNeedCheckDb; set => this.RaiseAndSetIfChanged(ref _isNeedCheckDb, value); }
+    }
 }

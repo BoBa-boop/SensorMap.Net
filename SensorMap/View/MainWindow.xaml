@@ -164,7 +164,7 @@
         <Border.Style>
             <Style TargetType="Border">
                 <Style.Triggers>
-                    <DataTrigger Binding="{Binding ActiveWindow}" Value="False">
+                    <DataTrigger Binding="{Binding ActivateBlur}" Value="True">
                         <Setter Property="Border.Effect">
                             <Setter.Value>
                                 <BlurEffect Radius="20"/>

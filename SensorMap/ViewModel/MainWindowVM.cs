@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.Input;
 using DynamicData.Binding;
+using HandyControl.Controls;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
@@ -9,6 +10,7 @@ using SensorMap.View;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Windows;
+using SensorMap.Properties;
 using System.Windows.Input;
 
 namespace SensorMap.ViewModel
@@ -18,18 +20,17 @@ namespace SensorMap.ViewModel
         private readonly IDataBaseProvider _provider;
         private readonly IDataService _dataService;
         [Reactive] public INavigation Navigation { get; set; }
-        private bool _activeWindow=true;
+        
 
         private readonly ObservableAsPropertyHelper<bool> _isConnectedDbHelper; 
         public bool IsConnectedDB => _isConnectedDbHelper.Value;
 
         private readonly ObservableAsPropertyHelper<bool> _isEditMode;
         public bool IsEditMode => _isEditMode.Value;
-        public bool ActiveWindow
-        {
-            get => _activeWindow;
-            set => this.RaiseAndSetIfChanged(ref _activeWindow, value);
-        }
+
+        private readonly ObservableAsPropertyHelper<bool> _activateBlur;
+        public bool ActivateBlur => _activateBlur.Value;
+
         public ViewModelActivator Activator { get; }
         public MainWindowVM(INavigation _nav, IDataService service, IDataBaseProvider provider)
         {
@@ -39,6 +40,8 @@ namespace SensorMap.ViewModel
             Navigation = _nav;
             _isEditMode = _dataService.WhenAnyValue(x => x.IsEditMode)
                 .ToProperty(this, x => x.IsEditMode);
+            _activateBlur = _dataService.WhenAnyValue(x => x.ActivateBlur)
+                .ToProperty(this, x => x.ActivateBlur);
 #if DEBUG==true
             _dataService.IsEditMode = true;
 #endif
@@ -55,11 +58,23 @@ namespace SensorMap.ViewModel
             SetViewMode = new RelayCommand(() => _dataService.IsEditMode = false);
             CreateBackupDB = new RelayCommand(() => 
             {
-                FolderBrowserDialog folderBrowser = new FolderBrowserDialog();
-                folderBrowser.Multiselect = false;
-                folderBrowser.ShowDialog();
-                if(!string.IsNullOrEmpty(folderBrowser.SelectedPath))
-                    _provider.CreateBackupDB(folderBrowser.SelectedPath);
+                if (string.IsNullOrEmpty(AppPaths.BackupDbPath))
+                    Growl.Ask("Необходимо выбрать папку для резервных копий БД.", isConfirmed =>
+                    {
+                        if (isConfirmed)
+                        {
+                            FolderBrowserDialog folderBrowser = new FolderBrowserDialog();
+                            folderBrowser.Multiselect = false;
+                            folderBrowser.ShowDialog();
+                            if (!string.IsNullOrEmpty(folderBrowser.SelectedPath))
+                            {
+                                Settings.Default.BackupDBPath = folderBrowser.SelectedPath;
+                                Settings.Default.Save();
+                            }
+                        }
+                        return true;
+                    });
+                _provider.CreateBackupDB(AppPaths.BackupDbPath);
             });
             _isConnectedDbHelper = _dataService.WhenAnyValue(x => x.IsDataBaseConnect)
                 .ToProperty(this, x => x.IsConnectedDB);
@@ -74,9 +89,9 @@ namespace SensorMap.ViewModel
 
         private void OpenAuthWindow()
         {
-            ActiveWindow = false;
+            _dataService.ActivateBlur = true;
             Navigation.ShowDialog<AuthorizationWindow, AuthVM>();
-            ActiveWindow = true; 
+            _dataService.ActivateBlur = false; 
         }
 
         public ICommand TurnOnEditMode { get; }

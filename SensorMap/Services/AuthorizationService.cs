@@ -17,7 +17,7 @@ namespace SensorMap.Services
     public sealed class AuthorizationService(IPasswordHash passwordHash) : ReactiveObject,IAuthorization
     {
         private string messageState = "Введите пароль";
-
+        private static string Normalize(string code) => code.Replace("-", "").Replace(" ", "").ToUpperInvariant();
         [Reactive] public string MessageState
         {
             get => messageState;
@@ -50,6 +50,21 @@ namespace SensorMap.Services
                 WaitTime = 2
             });
         }
+        private string? FindRecoveryHash(string normalized) => (Settings.Default.RecoveryCodes ?? "")
+            .Split(";", StringSplitOptions.RemoveEmptyEntries)
+            .FirstOrDefault(h => passwordHash.Verify(normalized, h));
+
+        public void ConsumeRecoveryCode(string code)
+        {
+            var hit = FindRecoveryHash(Normalize(code));
+            if (hit is null) return;
+
+            var hashes = (Settings.Default.RecoveryCodes ?? "")
+                .Split(";", StringSplitOptions.RemoveEmptyEntries).ToList();
+            hashes.Remove(hit);
+            Settings.Default.RecoveryCodes = string.Join(";", hashes);
+            Settings.Default.Save();
+        }
 
         public int CountRecoveryCode()
         {
@@ -72,19 +87,6 @@ namespace SensorMap.Services
             return codes;
         }
 
-        public bool VerifyRecoveryCode(string code)
-        {
-            var normalized = code.Replace("-", "").Replace(" ", "").ToUpperInvariant();
-            var hashes = (Settings.Default.RecoveryCodes??"")
-                .Split(";",StringSplitOptions.RemoveEmptyEntries).ToList();
-            var hit = hashes.FirstOrDefault(h => passwordHash.Verify(normalized, h));
-            if(hit is null) return false;
-
-            hashes.Remove(hit);
-            Settings.Default.RecoveryCodes = string.Join(";",hashes);
-            Settings.Default.Save();
-            return true;
-
-        }
+        public bool VerifyRecoveryCode(string code) => FindRecoveryHash(Normalize(code)) != null;
     }
 }

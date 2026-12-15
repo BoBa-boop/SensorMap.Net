@@ -40,7 +40,7 @@ namespace SensorMap.Services
             _loadedFromIndex = Math.Max(0, totalLines - BatchSize);
 
             foreach (var log in ReadRange(path, _loadedFromIndex, totalLines))
-                Logs.Add(log);
+                Logs.Insert(0,log);
         }
 
         public void LoadMore()
@@ -51,7 +51,7 @@ namespace SensorMap.Services
             var older = ReadRange(_filePath, nextStart, _loadedFromIndex);
 
             for (int i = older.Count - 1; i >= 0; i--)
-                Logs.Insert(0, older[i]);
+                Logs.Add( older[i]);
 
             _loadedFromIndex = nextStart;
         }
@@ -122,9 +122,9 @@ namespace SensorMap.Services
             var dispatcher = Application.Current?.Dispatcher;
 
             if (dispatcher == null || dispatcher.CheckAccess())
-                Logs.Add(log);
+                Logs.Insert(0,log);
             else
-                dispatcher.BeginInvoke(new Action(() => Logs.Add(log))); // не Invoke: исключаем взаимную блокировку с UI
+                dispatcher.BeginInvoke(new Action(() => Logs.Insert(0, log))); // не Invoke: исключаем взаимную блокировку с UI
         }
 
         public void Dispose()

@@ -213,8 +213,7 @@ namespace SensorMap.CustomControls
         {
             _transformService = new TransformObjectService();
            
-            Loaded += (_, _) => Subscribe();
-            Unloaded += (_, _) => Unsubscribe();
+            
         }
 
         private void Unsubscribe()
@@ -264,6 +263,8 @@ namespace SensorMap.CustomControls
             _canvas = _transformService.GetParentCanvas(this);
             _rotateHandle = GetTemplateChild("PART_RotateHandle") as FrameworkElement;
             _image = _canvas.Children.OfType<Image>().First();
+            Subscribe();
+            this.Unloaded += (_, _) => Unsubscribe();
         }
         #region rotateObj
         private double _startAngle;

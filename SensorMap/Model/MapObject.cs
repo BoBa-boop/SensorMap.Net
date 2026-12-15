@@ -30,6 +30,7 @@ namespace SensorMap.Model
             {
                 if (value != _x)
                 {
+                    value = Math.Round(value, 2);
                     this.RaiseAndSetIfChanged(ref _x, value);
                 }
             }
@@ -43,6 +44,7 @@ namespace SensorMap.Model
             {
                 if (value != _y)
                 {
+                    value = Math.Round(value, 2);
                     this.RaiseAndSetIfChanged(ref _y, value);
                 }
             }
@@ -55,6 +57,7 @@ namespace SensorMap.Model
             {
                 if (value != _angleRotate)
                 {
+                    value = Math.Round(value, 4);
                     this.RaiseAndSetIfChanged(ref _angleRotate, value);
                 }
             }
@@ -68,6 +71,7 @@ namespace SensorMap.Model
             {
                 if (value != _width)
                 {
+                    value = Math.Round(value, 2);
                     this.RaiseAndSetIfChanged(ref _width, value);
                 }
             }
@@ -81,6 +85,7 @@ namespace SensorMap.Model
             {
                 if (value != _height)
                 {
+                    value = Math.Round(value, 2);
                     this.RaiseAndSetIfChanged(ref _height, value);
                 }
             }

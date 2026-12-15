@@ -46,6 +46,8 @@ namespace SensorMap.Services.Logger
             ["Height"] = "Высота",
             ["Value"] = "Значение",
             ["Unit"] = "Единица измерения",
+            ["AngleRotate"] = "Угол поворота",
+            ["Image"] = "Изображение"
         };
 
         // Свойства, из которых берём "имя" объекта для записи в журнале
@@ -228,6 +230,8 @@ namespace SensorMap.Services.Logger
 
         private static string Format(object? value) => value switch
         {
+            float f => f.ToString("0.##", CultureInfo.CurrentCulture),
+            double d => d.ToString("0.##",CultureInfo.CurrentCulture),
             null => "—",
             string s => s.Length == 0 ? "(пусто)" : Truncate(s),
             bool b => b ? "Да" : "Нет",

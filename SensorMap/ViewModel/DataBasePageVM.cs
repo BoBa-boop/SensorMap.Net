@@ -2,10 +2,13 @@
 using HandyControl.Controls;
 using HandyControl.Data;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using NLog.Config;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using SensorMap.EF;
 using SensorMap.Interfaces;
+using SensorMap.Logging;
 using SensorMap.Model;
 using SensorMap.Properties;
 using SensorMap.Services;
@@ -170,6 +173,25 @@ namespace SensorMap.ViewModel
                     text += Environment.NewLine + SelectedLog.Technical;
                 HandyControl.Controls.MessageBox.Show(text, "Текст лога", System.Windows.MessageBoxButton.OK);
             });
+            CreateNewDataBase = new RelayCommand(async () =>
+            {
+                if (string.IsNullOrEmpty(DbPath))
+                {
+                    var path = AppPaths.DefaultDbPath;
+                    if (!File.Exists(path))
+                    {
+                        var opts = new DbContextOptionsBuilder()
+                            .UseSqlite($"DataSource={path}")      // ReadWriteCreate
+                            .AddInterceptors(new AuditInterceptor())
+                            .Options;
+                        using var db = new AppDBContext(opts);
+                        await db.Database.MigrateAsync();
+                        Growl.Info("Создана новая БД.");
+                    }
+                    DbPath =path;
+                    AppPaths.SaveDbPath(path);
+                }
+            });
         }
 
         private async Task<bool> TryConnectAsync(string userDbPath)
@@ -209,5 +231,6 @@ namespace SensorMap.ViewModel
         public ICommand CopyLog { get; }
         public ICommand ShowFullLog { get; }
         public ICommand UpdateDataBaseMigration { get; }
+        public ICommand CreateNewDataBase { get; }
     }
 }

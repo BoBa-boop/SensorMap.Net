@@ -10,6 +10,27 @@
         </DrawingImage.Drawing>
     </DrawingImage>
     <!--#endregion-->
+    <DrawingImage x:Key="FormatListImage">
+        <DrawingImage.Drawing>
+            <DrawingGroup ClipGeometry="M0,0 V24 H24 V0 H0 Z">
+                <GeometryDrawing Brush="#FF000000" Geometry="F1 M24,24z M0,0z M7,5L21,5 21,7 7,7 7,5 M7,13L7,11 21,11 21,13 7,13 M4,4.5A1.5,1.5,0,0,1,5.5,6A1.5,1.5,0,0,1,4,7.5A1.5,1.5,0,0,1,2.5,6A1.5,1.5,0,0,1,4,4.5 M4,10.5A1.5,1.5,0,0,1,5.5,12A1.5,1.5,0,0,1,4,13.5A1.5,1.5,0,0,1,2.5,12A1.5,1.5,0,0,1,4,10.5 M7,19L7,17 21,17 21,19 7,19 M4,16.5A1.5,1.5,0,0,1,5.5,18A1.5,1.5,0,0,1,4,19.5A1.5,1.5,0,0,1,2.5,18A1.5,1.5,0,0,1,4,16.5z" />
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+    <DrawingImage x:Key="TableImage">
+        <DrawingImage.Drawing>
+            <DrawingGroup ClipGeometry="M0,0 V24 H24 V0 H0 Z">
+                <GeometryDrawing Brush="#FF000000" Geometry="F1 M24,24z M0,0z M5,4L19,4A2,2,0,0,1,21,6L21,18A2,2,0,0,1,19,20L5,20A2,2,0,0,1,3,18L3,6A2,2,0,0,1,5,4 M5,8L5,12 11,12 11,8 5,8 M13,8L13,12 19,12 19,8 13,8 M5,14L5,18 11,18 11,14 5,14 M13,14L13,18 19,18 19,14 13,14z" />
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+    <DrawingImage x:Key="PlusImage">
+        <DrawingImage.Drawing>
+            <DrawingGroup ClipGeometry="M0,0 V24 H24 V0 H0 Z">
+                <GeometryDrawing Brush="#FF000000" Geometry="F1 M24,24z M0,0z M19,13L13,13 13,19 11,19 11,13 5,13 5,11 11,11 11,5 13,5 13,11 19,11 19,13z" />
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
     <DrawingImage x:Key="CollapseImage">
         <DrawingImage.Drawing>
             <DrawingGroup ClipGeometry="M0,0 V24 H24 V0 H0 Z">

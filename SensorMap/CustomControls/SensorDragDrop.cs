@@ -802,13 +802,13 @@ namespace SensorMap.CustomControls
             if (mapData is SensorAssignments sensorData)
             {
                 var element = new CustomSensor();
+                sensorData.X = point.X;
+                sensorData.Y = point.Y;
                 element.SensorData = sensorData;
                 element.CustomBackground = (SolidColorBrush)(new BrushConverter().ConvertFrom(sensorData.Sensor?.SensorType?.Color ?? Colors.PaleVioletRed.ToString()));
                 element.Focus();
                 Canvas.SetLeft(element, point.X);
                 Canvas.SetTop(element, point.Y);
-                element.SensorData.X = point.X;
-                element.SensorData.Y = point.Y;
 
                 
                 return element;

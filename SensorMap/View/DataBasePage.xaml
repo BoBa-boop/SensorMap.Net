@@ -44,7 +44,7 @@
                                MaxWidth="330"
                                Padding="7,5"
                                Background="WhiteSmoke"/>
-                <StackPanel Orientation="Horizontal">
+                    <StackPanel Orientation="Horizontal">
                     <Menu>
                         <MenuItem Header="Расположение файла"
                                   Command="{Binding NavigateToPathDB}">
@@ -61,6 +61,16 @@
                         </MenuItem>
                     </Menu>
                 </StackPanel>
+                    <Menu>
+                        <MenuItem Header="Создать новую БД" Background="{StaticResource WarningBrush}"
+                                  IsEnabled="{Binding Check.IsChecking,Converter={StaticResource Boolean2BooleanReConverter}}"
+                                  Command="{Binding CreateNewDataBase}">
+                            <MenuItem.Icon>
+                                <Image Source="{StaticResource DataBaseCorrectImage}"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </Menu>
+                    
                 </StackPanel>
                 <GroupBox Style="{StaticResource GroupBoxOriginalBaseStyle}"
                            Background="{StaticResource BackgroundBrush}"

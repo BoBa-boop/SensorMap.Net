@@ -9,6 +9,7 @@
              xmlns:vm="clr-namespace:SensorMap.ViewModel"
              xmlns:beh="clr-namespace:SensorMap.Behaviors"
              xmlns:cnv="clr-namespace:SensorMap.Converters"
+             xmlns:calc="clr-namespace:CalcBinding;assembly=CalcBinding"
              xmlns:cmd="clr-namespace:SensorMap.Commands"
              d:DataContext="{d:DesignInstance vm:Devices_VM}"
              mc:Ignorable="d" 
@@ -20,6 +21,21 @@
                 <ColumnDefinition/>
             </Grid.ColumnDefinitions>
             <Grid>
+                <Grid.Resources>
+                    <!-- Заголовок раздела дерева -->
+                    <Style x:Key="TitleTree" TargetType="TextBlock">
+                        <Setter Property="FontFamily" Value="Bahnschrift"/>
+                        <Setter Property="FontSize" Value="16"/>
+                        <Setter Property="FontWeight" Value="SemiBold"/>
+                        <Setter Property="Margin" Value="0,3,0,0"/>
+                    </Style>
+
+                    <!-- Child дерева -->
+                    <Style x:Key="ChildTree" TargetType="TextBlock">
+                        <Setter Property="FontSize" Value="14"/>
+                        <Setter Property="FontFamily" Value="Bahnschrift"/>
+                    </Style>
+                </Grid.Resources>
                 <Border Background="WhiteSmoke" CornerRadius="12">
                     <TreeView ItemsSource="{Binding DeviceTree.Nodes,UpdateSourceTrigger=PropertyChanged}" SelectedValuePath="Children">
                         <i:Interaction.Behaviors>
@@ -29,9 +45,9 @@
                             <HierarchicalDataTemplate ItemsSource="{Binding Children}">
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal" Visibility="{Binding Data,Converter={StaticResource Object2VisibilityReConverter}}">
-                                        <TextBlock Text="{Binding Name}"/>
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource TitleTree}"/>
                                     </StackPanel>
-                                    <TextBlock Name="ch" Text="{Binding Data.Name}"
+                                    <TextBlock Name="ch" Text="{Binding Data.Name}" Style="{StaticResource ChildTree}"
                                            Visibility="{Binding Data,Converter={StaticResource Object2VisibilityConverter}}"/>
                                 </StackPanel>
                             </HierarchicalDataTemplate>
@@ -52,7 +68,7 @@
                             CornerRadius="15">
                         <Grid>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
                             <Grid.ColumnDefinitions>
@@ -91,16 +107,18 @@
                                          Style="{StaticResource ComboBoxEditableTextBox}"
                                          FontSize="26" VerticalAlignment="Top"/>
                                     <StackPanel Orientation="Horizontal" Margin="5,0">
-                                        <TextBlock Text="Тип:" Margin="5,0" FontSize="14"/>
+                                        <TextBlock Text="Тип:" Margin="5,0" FontSize="14" FontFamily="Bahnschrift"/>
                                         <TextBlock Text="{Binding SelectedDevice.DeviceType.Name}"
-                                               FontSize="14"
+                                               FontSize="14" FontFamily="Bahnschrift"
                                                Style="{StaticResource TextBlockBoldBaseStyle}"/>
                                     </StackPanel>
                                     <GroupBox Style="{StaticResource GroupBoxOriginal}">
                                         <GroupBox.Header>
-                                            <TextBlock Text="Используется на:" Style="{StaticResource TextBlockSubTitle}"/>
+                                            <TextBlock Text="Используется на:" Style="{StaticResource TextBlockSubTitle}"
+                                                       FontFamily="Bahnschrift"/>
                                         </GroupBox.Header>
                                         <ListBox Background="Transparent"
+                                                 HorizontalAlignment="Left"
                                                  Style="{StaticResource WrapPanelHorizontalListBox}"
                                              BorderThickness="0"
                                              ItemsSource="{Binding FilteredMechanisms,UpdateSourceTrigger=PropertyChanged}">
@@ -134,107 +152,157 @@
                                   Margin="7" 
                                   BorderBrush="LightGray"
                                   Grid.Row="1" Grid.Column="0">
+                                <GroupBox.Resources>
+                                    <cmd:BindingProxy x:Key="proxy" Data="{Binding}"/>
+                                    <!-- ТЕМПЛЭЙТ ДЛЯ РЕЖИМА "СПИСОК" (Строки) -->
+                                    <DataTemplate x:Key="List">
+                                        <StackPanel Orientation="Horizontal"
+                                                    Width="{calc:Binding 'ActualWidth - 25', RelativeSource={RelativeSource Mode=FindAncestor,AncestorType=ListBox}}">
+                                            <Image Source="{Binding ImageFile}" Width="18" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="{Binding NameFile,Converter={StaticResource PathConverter}}"
+                                                       FontWeight="Medium"
+                                                       Margin="5,5"
+                                                       Foreground="#202020"/>
+                                            <StackPanel.ContextMenu>
+                                                <ContextMenu DataContext="{Binding Source={StaticResource proxy},Path=Data}">
+                                                    <MenuItem Header="Открыть" 
+Command="{Binding Source={StaticResource proxy}, Path=Data.OpenFile}"
+CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+
+                                                    <MenuItem Header="Удалить" 
+Command="{Binding Source={StaticResource proxy}, Path=Data.DeletePathFiles}"
+CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                </ContextMenu>
+                                            </StackPanel.ContextMenu>
+                                        </StackPanel>
+                                    </DataTemplate>
+
+                                    <!-- ТЕМПЛЭЙТ ДЛЯ РЕЖИМА "ПЛИТКА" (Сетка) -->
+                                    <DataTemplate x:Key="Plitka">
+                                        <StackPanel Orientation="Vertical" Width="50">
+                                            <Image Source="{Binding ImageFile}"
+                                                   Stretch="Uniform"
+                                                   Width="25"/>
+                                            <TextBlock Text="{Binding NameFile,Converter={StaticResource PathConverter}}"
+                                                       ToolTip="{Binding NameFile}"
+                                                       FontSize="12"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <StackPanel.ContextMenu>
+                                                <ContextMenu DataContext="{Binding Source={StaticResource proxy},Path=Data}">
+                                                    <MenuItem Header="Открыть" 
+Command="{Binding Source={StaticResource proxy}, Path=Data.OpenFile}"
+CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+
+                                                    <MenuItem Header="Удалить" 
+Command="{Binding Source={StaticResource proxy}, Path=Data.DeletePathFiles}"
+CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                </ContextMenu>
+                                            </StackPanel.ContextMenu>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </GroupBox.Resources>
                                 <GroupBox.Header>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="Файлы" Style="{StaticResource TextBlockDefault}"
                                                FontFamily="Bahnschrift" FontSize="17"/>
                                         <WrapPanel Name="fButtons" Orientation="Horizontal"
                                                Visibility="{Binding IsEditMode,Converter={StaticResource Boolean2VisibilityConverter}}" 
-                                               Margin="5,0,0,0"
+                                               Margin="5,-7,0,0"
                                                HorizontalAlignment="Center"
-                                               ItemWidth="25" ItemHeight="20">
-                                            <Button Style="{StaticResource ButtonSuccess.Small}" Padding="1" Width="20" Height="20"
+                                               ItemWidth="35" ItemHeight="30">
+                                            <Button Style="{StaticResource ButtonSuccess.Small}" Padding="1" Width="25" Height="25"
                                                 hc:IconElement.Geometry="{StaticResource AddGeometry}" hc:IconElement.Width="15" hc:IconElement.Height="15"
                                                 Command="{Binding AddFiles}" CommandParameter="{Binding SelectedDevice}" Cursor="Hand"/>
 
-                                            <Button Style="{StaticResource ButtonDanger.Small}" Padding="1" Width="20" Height="20"
+                                            <Button Style="{StaticResource ButtonDanger.Small}" Padding="1" Width="25" Height="25"
                                                 hc:IconElement.Geometry="{StaticResource DeleteFillCircleGeometry}" hc:IconElement.Width="15" hc:IconElement.Height="15"
                                                 Command="{Binding DeletePathFiles}" CommandParameter="{Binding ElementName=dFiles,Path=SelectedItem}" Cursor="Hand"/>
 
-                                            <Button hc:IconElement.Geometry="{StaticResource SaveGeometry}" Padding="1" Width="20" Height="20"
+                                            <Button hc:IconElement.Geometry="{StaticResource SaveGeometry}" Padding="1" Width="25" Height="25"
                                                 hc:IconElement.Width="15" hc:IconElement.Height="15"
                                                 Command="{Binding SaveFiles}" Style="{StaticResource ButtonPrimary.Small}" Cursor="Hand"/>
 
-                                            <Button hc:IconElement.Geometry="{StaticResource EyeOpenGeometry}" Padding="1" Width="20" Height="20"
+                                            <Button hc:IconElement.Geometry="{StaticResource EyeOpenGeometry}" Padding="1" Width="25" Height="25"
                                                 hc:IconElement.Width="15" hc:IconElement.Height="15"
                                                 Command="{Binding ShowAllFiles}" Style="{StaticResource ButtonPrimary.Small}" Cursor="Hand"/>
+                                            
+                                            <RadioButton x:Name="BtnList" Style="{StaticResource {x:Type ToggleButton}}"
+             Padding="4" Width="30" Height="30">
+                                                <Image Source="{StaticResource ListImage}"/>
+                                            </RadioButton>
+                                            <RadioButton x:Name="BtnTile"
+             Width="30" Height="30"
+             Style="{StaticResource {x:Type ToggleButton}}"
+             Padding="4"
+             IsChecked="True">
+                                                <Image Source="{StaticResource TableImage}"/>
+                                            </RadioButton>
                                         </WrapPanel>
+                                       
                                     </StackPanel>
                                 </GroupBox.Header>
-                                <StackPanel Orientation="Vertical">
-                                    <ListBox Name="dFiles"
-                                         Background="Transparent" BorderThickness="0"
-                                         ItemsSource="{Binding SelectedDevice.Files,UpdateSourceTrigger=PropertyChanged}">
-                                        <ListBox.Resources>
-                                            <cmd:BindingProxy x:Key="proxy" Data="{Binding}"/>
-                                        </ListBox.Resources>
-                                        <i:Interaction.Behaviors>
-                                            <beh:ListBoxBehavior CanUnselectItem="True"/>
-                                        </i:Interaction.Behaviors>
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <StackPanel Orientation="Vertical" Width="50">
-                                                    <Image Source="{Binding ImageFile}"
-                                                       Stretch="Uniform"
-                                                       Width="25"/>
-                                                    <TextBlock Text="{Binding NameFile,Converter={StaticResource PathConverter}}"
-                                                           ToolTip="{Binding NameFile}"
-                                                           FontSize="12"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                                    <StackPanel.ContextMenu>
-                                                        <ContextMenu DataContext="{Binding Source={StaticResource proxy},Path=Data}">
-                                                            <MenuItem Header="Открыть" 
-                                                                  Command="{Binding Source={StaticResource proxy}, Path=Data.OpenFile}"
-                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
 
-                                                            <MenuItem Header="Удалить" 
-                                                                  Command="{Binding Source={StaticResource proxy}, Path=Data.DeletePathFiles}"
-                                                                  CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                                        </ContextMenu>
-                                                    </StackPanel.ContextMenu>
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                        <ListBox.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <WrapPanel Orientation="Horizontal" VirtualizingPanel.IsVirtualizing="True"/>
-                                            </ItemsPanelTemplate>
-                                        </ListBox.ItemsPanel>
-                                        <ListBox.ItemContainerStyle>
-                                            <Style TargetType="{x:Type ListBoxItem}" BasedOn="{StaticResource InputElementBaseStyle}">
-                                                <Setter Property="Margin" Value="5"/>
-                                                <Setter Property="Cursor" Value="Hand"/>
-                                                <Setter Property="Template">
-                                                    <Setter.Value>
-                                                        <ControlTemplate TargetType="{x:Type ListBoxItem}">
-                                                            <hc:Badge x:Name="badge"
+                                <ListBox Name="dFiles"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         Background="{StaticResource BorderBrush}" BorderThickness="0"
+                                         ItemsSource="{Binding SelectedDevice.Files,UpdateSourceTrigger=PropertyChanged}">
+
+                                    <i:Interaction.Behaviors>
+                                        <beh:ListBoxBehavior CanUnselectItem="True"/>
+                                    </i:Interaction.Behaviors>
+
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal" VirtualizingPanel.IsVirtualizing="True"/>
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="{x:Type ListBoxItem}" BasedOn="{StaticResource InputElementBaseStyle}">
+                                            <Setter Property="Margin" Value="3"/>
+                                            <Setter Property="Cursor" Value="Hand"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                                                        <hc:Badge x:Name="badge"
                                                                   Background="{StaticResource InfoBrush}"
                                                                   Text="Новый" FontSize="11"
                                                                   BadgeMargin="-15,-5"
                                                                   ShowBadge="{Binding IsNew}">
-                                                                <Border x:Name="brd" Background="{StaticResource BorderBrush}" 
+                                                            <Border x:Name="brd" Background="{StaticResource BorderBrush}" 
                                                                     BorderBrush="Transparent"
                                                                     BorderThickness="1.5"
                                                                     Visibility="{Binding IsHide,Converter={StaticResource Boolean2VisibilityReConverter}}">
-                                                                    <ContentPresenter/>
-                                                                    <Border.InputBindings>
-                                                                        <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding ElementName=root,Path=DataContext.OpenFile}"
+                                                                <ContentPresenter/>
+                                                                <Border.InputBindings>
+                                                                    <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding ElementName=root,Path=DataContext.OpenFile}"
                                                                                   CommandParameter="{Binding }"/>
-                                                                    </Border.InputBindings>
-                                                                </Border>
-                                                            </hc:Badge>
-                                                            <ControlTemplate.Triggers>
-                                                                <DataTrigger Binding="{Binding IsSelected,RelativeSource={RelativeSource Self}}"  Value="True">
-                                                                    <Setter Property="Border.BorderBrush" TargetName="brd" Value="{StaticResource AccentBrush}"/>
-                                                                </DataTrigger>
-                                                            </ControlTemplate.Triggers>
-                                                        </ControlTemplate>
-                                                    </Setter.Value>
-                                                </Setter>
-                                            </Style>
-                                        </ListBox.ItemContainerStyle>
-                                    </ListBox>
-                                </StackPanel>
+                                                                </Border.InputBindings>
+                                                            </Border>
+                                                        </hc:Badge>
+                                                        <ControlTemplate.Triggers>
+                                                            <DataTrigger Binding="{Binding IsMouseOver,RelativeSource={RelativeSource Self}}"  Value="True">
+                                                                <Setter Property="Border.Background" TargetName="brd" Value="{StaticResource BackgroundBrush}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsSelected,RelativeSource={RelativeSource Self}}"  Value="True">
+                                                                <Setter Property="Border.Background" TargetName="brd" Value="{StaticResource DarkDefaultBrush}"/>
+                                                            </DataTrigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.Style>
+                                        <Style TargetType="{x:Type ListBox}">
+                                            <Setter Property="ItemTemplate" Value="{StaticResource Plitka}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsChecked, ElementName=BtnList}" Value="True">
+                                                    <Setter Property="ItemTemplate" Value="{StaticResource List}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ListBox.Style>
+                                </ListBox>
                             </GroupBox>
 
                             <GroupBox Style="{StaticResource GroupBoxOriginal}"
@@ -248,16 +316,16 @@
                                                Style="{StaticResource TextBlockDefault}"
                                                FontFamily="Bahnschrift" FontSize="17" Margin="0,0,5,0"/>
                                         <Button Command="{Binding SaveMoreData}"
-                                            Style="{StaticResource ButtonPrimary.Small}"
-                                            CommandParameter="{Binding SelectedDevice}"
-                                            hc:IconElement.Geometry="{StaticResource SaveGeometry}" Padding="1"
-                                            hc:IconElement.Width="15" hc:IconElement.Height="15"
-                                            Cursor="Hand"
+                                                Style="{StaticResource ButtonPrimary.Small}"
+                                                CommandParameter="{Binding SelectedDevice}"
+                                                hc:IconElement.Geometry="{StaticResource SaveGeometry}" Padding="1"
+                                                hc:IconElement.Width="15" hc:IconElement.Height="15"
+                                                Cursor="Hand" Width="23" Height="23"
                                             Visibility="{Binding IsEditMode,Converter={StaticResource Boolean2VisibilityConverter}}"/>
                                     </StackPanel>
                                 </GroupBox.Header>
-                                <StackPanel Orientation="Vertical">
-                                    <ListBox x:Name="dInfo" Background="Transparent"
+                                
+                                <ListBox x:Name="dInfo" Background="{StaticResource BorderBrush}"
                                          ItemsSource="{Binding SelectedDevice.AdditionalData.Data}"
                                          BorderThickness="0">
                                         <ListBox.ItemTemplate>
@@ -288,7 +356,7 @@
                                             </ItemsPanelTemplate>
                                         </ListBox.ItemsPanel>
                                     </ListBox>
-                                </StackPanel>
+                               
                             </GroupBox>
                         </Grid>
                     </Border>

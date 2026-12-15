@@ -207,8 +207,6 @@ namespace SensorMap.CustomControls
         public CustomSensor()
         {
             _transformService = new TransformObjectService();
-            Loaded += (_, _) => Subscribe();
-            Unloaded += (s, e) => Unsubscribe();
         }
 
         public override void OnApplyTemplate()
@@ -217,7 +215,8 @@ namespace SensorMap.CustomControls
             _canvas = _transformService.GetParentCanvas(this);
             _image = _canvas.Children.OfType<Image>().First();
             _textBlock = (TextBlock)GetTemplateChild("PART_Address");
-            
+            Subscribe();
+            this.Unloaded += (_, _) => Unsubscribe();
         }
 
         private void CustomSensor_Unloaded(object sender, RoutedEventArgs e)

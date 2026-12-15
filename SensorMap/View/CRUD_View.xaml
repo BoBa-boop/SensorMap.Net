@@ -1064,15 +1064,25 @@ SelectedValue="{Binding SensorTypeID, Mode=TwoWay, UpdateSourceTrigger=PropertyC
                                     <TextBlock Text="Характеристики датчика" Margin="10,0" Grid.Row="0"
                            HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource TextBlockDefaultSecLight}"/>
                                     <Menu Grid.Row="0" Width="70" HorizontalAlignment="Left">
-                                        <MenuItem Style="{StaticResource IconOnlyMenuItem}" 
+                                        <Menu.Resources>
+                                            <Style x:Key="mStyle" TargetType="{x:Type MenuItem}" BasedOn="{StaticResource IconOnlyMenuItem}">
+                                                <Setter Property="Opacity" Value="1"/>
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsEnabled" Value="False">
+                                                        <Setter Property="Opacity" Value="0.5"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Menu.Resources>
+                                        <MenuItem Style="{StaticResource mStyle}" 
                                                   ToolTip="Добавить строку"
                                                   Command="{Binding AddSensorCharacteristic}"
                                                   CommandParameter="{Binding ElementName=lbSensors,Path=SelectedItem}">
                                             <MenuItem.Icon>
-                                                <Image Source="{StaticResource ChangeDataImage}" Width="20" Height="20"/>
+                                                <Image Source="{StaticResource PlusImage}" Width="20" Height="20"/>
                                             </MenuItem.Icon>
                                         </MenuItem>
-                                        <MenuItem Style="{StaticResource IconOnlyMenuItem}" 
+                                        <MenuItem Style="{StaticResource mStyle}" 
                                                   ToolTip="Удалить строку"
                                                   Command="{Binding DeleteSensorCharacteristic}">
                                             <MenuItem.CommandParameter>
@@ -1336,15 +1346,25 @@ SelectedValue="{Binding SensorTypeID, Mode=TwoWay, UpdateSourceTrigger=PropertyC
                                                Style="{StaticResource TextBlockDefaultSecLight}"/>
                                     <Menu Grid.Row="0" Width="70" 
                                           HorizontalAlignment="Left">
-                                        <MenuItem Style="{StaticResource IconOnlyMenuItem}"
+                                        <Menu.Resources>
+                                            <Style x:Key="mStyle" TargetType="{x:Type MenuItem}" BasedOn="{StaticResource IconOnlyMenuItem}">
+                                                <Setter Property="Opacity" Value="1"/>
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsEnabled" Value="False">
+                                                        <Setter Property="Opacity" Value="0.5"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Menu.Resources>
+                                        <MenuItem Style="{StaticResource mStyle}"
                                                   ToolTip="Добавить строку"
                                                   Command="{Binding AddDeviceCharacteristic}"
                                                   CommandParameter="{Binding ElementName=lbDevices,Path=SelectedItem}">
                                             <MenuItem.Icon>
-                                                <Image Source="{StaticResource ChangeDataImage}" Width="20" Height="20"/>
+                                                <Image Source="{StaticResource PlusImage}" Width="20" Height="20"/>
                                             </MenuItem.Icon>
                                         </MenuItem>
-                                        <MenuItem Style="{StaticResource IconOnlyMenuItem}" ToolTip="Удалить строку"
+                                        <MenuItem Style="{StaticResource mStyle}" ToolTip="Удалить строку"
                                                   Command="{Binding DeleteDeviceCharacteristic}">
                                             <MenuItem.CommandParameter>
                                                 <MultiBinding Converter="{StaticResource CreateMultiParams}">

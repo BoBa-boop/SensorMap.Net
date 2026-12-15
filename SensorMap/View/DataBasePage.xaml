@@ -45,23 +45,23 @@
                                Padding="7,5"
                                Background="WhiteSmoke"/>
                     <StackPanel Orientation="Horizontal">
-                    <Menu>
-                        <MenuItem Header="Расположение файла"
+                        <Menu>
+                            <MenuItem Header="Расположение файла"
                                   Command="{Binding NavigateToPathDB}">
                             <MenuItem.Icon>
                                 <Image Source="{StaticResource DataBaseSearch2Image}"/>
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="Загрузить другую БД"
-                                  IsEnabled="{Binding Check.IsChecking,Converter={StaticResource Boolean2BooleanReConverter}}"
-                                  Command="{Binding ChangeDataBase}">
-                            <MenuItem.Icon>
-                                <Image Source="{StaticResource DataBaseLoadImage}"/>
-                            </MenuItem.Icon>
-                        </MenuItem>
-                    </Menu>
-                </StackPanel>
-                    <Menu>
+                            <MenuItem Header="Загрузить другую БД"
+                                    IsEnabled="{Binding Check.IsChecking,Converter={StaticResource Boolean2BooleanReConverter}}"
+                                    Command="{Binding ChangeDataBase}">
+                                <MenuItem.Icon>
+                                    <Image Source="{StaticResource DataBaseLoadImage}"/>
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </Menu>
+                    </StackPanel>
+                    <Menu HorizontalAlignment="Center">
                         <MenuItem Header="Создать новую БД" Background="{StaticResource WarningBrush}"
                                   IsEnabled="{Binding Check.IsChecking,Converter={StaticResource Boolean2BooleanReConverter}}"
                                   Command="{Binding CreateNewDataBase}">

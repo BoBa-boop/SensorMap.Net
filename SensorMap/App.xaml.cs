@@ -100,7 +100,7 @@ namespace SensorMap
            
             try
             {
-                if (string.IsNullOrEmpty(factory.DbPath))
+                if (string.IsNullOrEmpty(AppPaths.GetDbPath()))
                 {
                     var res = MessageBox.Show("Путь к Базе Данных пуст. Создать новую Базу Данных?", "Информация", MessageBoxButton.YesNo);
                     if (res != MessageBoxResult.Yes) return;
@@ -147,7 +147,7 @@ namespace SensorMap
                     }
                 });
                 var result = await checkedService.RunAsync(factory.DbPath);
-                //CheckResult result = new CheckResult(true); 
+
                 Growl.Clear();
                 if (result.Ok)
                 {

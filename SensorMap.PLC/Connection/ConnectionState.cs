@@ -6,8 +6,15 @@ using System.Threading.Tasks;
 
 namespace SensorMap.PLC.Connection
 {
+    /// <summary>
+    /// Состояние соединения с контроллером.
+    /// </summary>
     public enum ConnectionState
     {
-        Disconnected, Connected, Connecting,Faulted
+        Disconnected,
+        Connecting,
+        Connected,
+        /// <summary>Связь потеряна или соединение не удалось установить; ждём следующую попытку.</summary>
+        Faulted
     }
 }

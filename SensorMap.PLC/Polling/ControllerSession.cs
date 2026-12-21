@@ -39,6 +39,7 @@ namespace SensorMap.PLC.Pooling
         private int _failures;
         private DateTimeOffset _nextAttempt = DateTimeOffset.MinValue;
         private bool _disposed;
+        private string? lastError;
 
         /// <param name="driverFactory">Создаёт новый драйвер; вызывается при каждом (пере)подключении.</param>
         /// <param name="settings">Параметры подключения.</param>
@@ -52,7 +53,8 @@ namespace SensorMap.PLC.Pooling
             _backoff = backoff is { Length: > 0 } ? backoff : DefaultBackoff;
             _time = timeProvider ?? TimeProvider.System;
         }
-
+        /// <summary>Текущее состояние соединения.</summary>
+        public string? LastError { get => lastError; set => lastError = value; }
         /// <summary>Текущее состояние соединения.</summary>
         public ConnectionState State => _state.Value;
 
@@ -81,16 +83,18 @@ namespace SensorMap.PLC.Pooling
                 {
                     var values = await _driver!.ReadAsync(addresses, cts.Token).ConfigureAwait(false);
                     _failures = 0;
+                    lastError = null;
                     return values;
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
                     throw; // отмена снаружи, не сбой связи
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
                     await DropConnectionAsync().ConfigureAwait(false);
                     RegisterFailure();
+                    lastError = ex.Message;
                     return NoConnection(addresses);
                 }
             }
@@ -112,6 +116,7 @@ namespace SensorMap.PLC.Pooling
                 _driver = driver;
                 _failures = 0;
                 _state.OnNext(ConnectionState.Connected);
+                lastError = null;
                 return true;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -120,10 +125,11 @@ namespace SensorMap.PLC.Pooling
                 _state.OnNext(ConnectionState.Disconnected);
                 throw;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 await driver.DisposeAsync().ConfigureAwait(false);
                 RegisterFailure();
+                lastError = ex.Message;
                 return false;
             }
         }

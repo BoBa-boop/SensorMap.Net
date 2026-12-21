@@ -15,8 +15,6 @@ namespace SensorMap.PLC.Signals
         Good,
         /// <summary>Контроллер ответил, но значение не удалось получить или декодировать.</summary>
         Bad,
-        /// <summary>Значение устарело (давно не обновлялось).</summary>
-        Stale,
         /// <summary>Нет связи с контроллером.</summary>
         NoConnection,
         /// <summary>Адрес введён неверно, сигнал не читается.</summary>

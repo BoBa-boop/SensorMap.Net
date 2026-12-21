@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SensorMap.PLC", "SensorMap.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tests", "Tests\Tests.csproj", "{1EB86205-2F03-404D-B0C6-FA0D4BA2749F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StandCheck", "StandCheck\StandCheck.csproj", "{DBB2F984-5294-4952-9545-18EE38673867}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +29,10 @@ Global
 		{1EB86205-2F03-404D-B0C6-FA0D4BA2749F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{1EB86205-2F03-404D-B0C6-FA0D4BA2749F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{1EB86205-2F03-404D-B0C6-FA0D4BA2749F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DBB2F984-5294-4952-9545-18EE38673867}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DBB2F984-5294-4952-9545-18EE38673867}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DBB2F984-5294-4952-9545-18EE38673867}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DBB2F984-5294-4952-9545-18EE38673867}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -1333,6 +1333,7 @@ SelectedValue="{Binding SensorTypeID, Mode=TwoWay, UpdateSourceTrigger=PropertyC
                                             </Button.CommandParameter>
                                         </Button>
                                     </WrapPanel>
+                                    <CheckBox Content="Это тип ПЛК" IsChecked="{Binding ElementName=lbDevices,Path=SelectedItem.IsPLC}"/>
                                 </StackPanel>
                                 <Grid Grid.Column="2" MinWidth="200" MinHeight="60"
                                       Background="White">

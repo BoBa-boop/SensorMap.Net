@@ -89,7 +89,7 @@ namespace SensorMap.Services.UpdateService
         {
 #if DEBUG
             // симуляция только если приложение не установлено
-            _simulate = simulate && !_mgr.IsInstalled;
+            //_simulate = simulate && !_mgr.IsInstalled;
 #endif
         }
         /// <summary>В DEBUG: true - скачивание завершится ошибкой (проверка сценария сбоя)</summary>

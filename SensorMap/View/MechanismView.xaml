@@ -93,6 +93,22 @@
                         </Style>
                     </Button.Style>
                 </Button>
+                <Button ToolTip="Параметры подключения"
+                            Padding="3">
+                        <Button.Content>
+                            <Image Source="{StaticResource CogsImage}"/>
+                        </Button.Content>
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+                            <Setter Property="IsEnabled" Value="True"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsEditMode}" Value="False">
+                                    <Setter Property="IsEnabled" Value="False"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
                 <Button ToolTip="Полезные файлы"
                         Padding="3"
                         Command="{Binding ShowScheme}" CommandParameter="{Binding CurrentMech}">
@@ -100,6 +116,15 @@
                         <Image Source="{StaticResource DocumentStarImage}"/>
                     </Button.Content>
                 </Button>
+                <hc:ButtonGroup Margin="25,0,5,0">
+                    <Button Style="{StaticResource ButtonSuccess}" Content="Подключиться"/>
+                    <Button Style="{StaticResource ButtonDanger}" Content="Отключиться"/>
+                </hc:ButtonGroup>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="5">
+                    <TextBlock Text="{Binding ElementName=sl,Path=Value}" Margin="5,0"/>
+                    <Slider x:Name="sl" Maximum="1500" Minimum="350" Width="200" 
+                            TickPlacement="BottomRight" TickFrequency="150"/>
+                </StackPanel>
             </hc:SimpleStackPanel>
             <Border Grid.Row="1"  Background="{StaticResource BorderBrush}">
                 <ScrollViewer PreviewMouseWheel="ScrollViewer_PreviewMouseWheel">

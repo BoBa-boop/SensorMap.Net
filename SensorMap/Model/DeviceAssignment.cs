@@ -2,6 +2,7 @@
 using ReactiveUI.SourceGenerators;
 using SensorMap.CustomControls;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Net;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -10,6 +11,7 @@ namespace SensorMap.Model
     public class DeviceAssignment:MapObject
     {
         private Device? _device;
+        private string _address;
 
         public virtual int DeviceId { get; set; }
 
@@ -26,7 +28,12 @@ namespace SensorMap.Model
                 }
             }
         }
-
+        [Reactive]
+        public string Address
+        {
+            get => _address;
+            set => this.RaiseAndSetIfChanged(ref _address, value);
+        }
         public override object Clone()
         {
             return new DeviceAssignment
@@ -43,6 +50,7 @@ namespace SensorMap.Model
                 Width = Width,
                 Height = Height,
                 Image = Image,
+                Address = Address,
                 IsModified = IsModified
             };
         }

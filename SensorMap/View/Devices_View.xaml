@@ -112,6 +112,7 @@
                                                FontSize="14" FontFamily="Bahnschrift"
                                                Style="{StaticResource TextBlockBoldBaseStyle}"/>
                                     </StackPanel>
+                                    
                                     <GroupBox Style="{StaticResource GroupBoxOriginal}">
                                         <GroupBox.Header>
                                             <TextBlock Text="Используется на:" Style="{StaticResource TextBlockSubTitle}"

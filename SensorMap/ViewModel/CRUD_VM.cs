@@ -21,6 +21,7 @@ using SensorMap.Services.Logger;
 using System;
 using System.Collections;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO;
 using System.Reactive.Disposables;
@@ -69,6 +70,8 @@ namespace SensorMap.ViewModel
         private bool _isLoaded;
         private bool _fourthPageLoaded;
         private DeviceType _selDevType;
+        private readonly Dictionary<DeviceType, IDisposable> _plcWatchers = new();
+        private INotifyCollectionChanged? _watchedDeviceTypes;
 
         private UndoRedoStack CurrentStack
         {
@@ -127,6 +130,18 @@ namespace SensorMap.ViewModel
                 {
                     try
                     {
+                        if (arg is DeviceType deviceType && deviceType.IsPLC)
+                        {
+                            var otherPlcType = dBContext.DeviceTypes
+                                .AsNoTracking()
+                                .FirstOrDefault(t => t.IsPLC && t.Id != deviceType.Id);
+                            if (otherPlcType != null)
+                            {
+                                deviceType.IsPLC = false;
+                                Growl.Warning($"Тип ПЛК уже задан:'{otherPlcType.Name}'. Сначала снимите галочку у него и сохраните.");
+                            }
+                        }
+
                         var original = _service.GetOriginalEntry(dBContext, arg);
                         if (original != null && dBContext.ChangeTracker.HasChanges())
                             dBContext.Entry(original).CurrentValues.SetValues(arg);
@@ -546,22 +561,27 @@ namespace SensorMap.ViewModel
                     CurrentStack.Do(command);
                 }
             });
+            
             #endregion
 
 
-
+            
             this.WhenActivated(disposables =>
             {
                 _service.WhenAnyValue(x => x.IsEditMode)
                     .BindTo(this, x => x.IsEditMode)
                     .DisposeWith(disposables);
 
-
+                
 
                 this.WhenAnyValue(x => x.SelectedTabIndex)
                     .Subscribe(RequestLoad)
                     .DisposeWith(disposables);
 
+                this.WhenAnyValue(x => x.DeviceTypes)
+                    .Subscribe(RewatchDeviceTypes);
+
+                Disposable.Create(ClearPlcWatchers);
             });
         }
 
@@ -582,6 +602,83 @@ namespace SensorMap.ViewModel
                 .Subscribe(_ => this.RaisePropertyChanged(nameof(CanRedo)));
             this.RaisePropertyChanged(nameof(CanUndo));
             this.RaisePropertyChanged(nameof(CanRedo));
+        }
+        private void RewatchDeviceTypes(ObservableCollection<DeviceType>? collection)
+        {
+            ClearPlcWatchers();
+            if(collection == null) return;
+            foreach (var deviceType in collection)
+            {
+                WatchPlcFlag(deviceType);
+            }
+            collection.CollectionChanged += OnDeviceTypeChanged;
+            _watchedDeviceTypes = collection;
+        }
+
+        private void OnDeviceTypeChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if(e.Action == NotifyCollectionChangedAction.Reset)
+            {
+                RewatchDeviceTypes(DeviceTypes);
+                return;
+            }
+            if(e.OldItems != null)
+            {
+                foreach (DeviceType type in e.OldItems)
+                {
+                    UnWatchPlcFlag(type);
+                }
+            }
+            if(e.NewItems != null)
+            {
+                foreach (DeviceType type in e.NewItems)
+                {
+                    WatchPlcFlag(type);
+                }
+            }
+        }
+
+        private void WatchPlcFlag(DeviceType deviceType)
+        {
+            if (_plcWatchers.ContainsKey(deviceType)) return;
+
+            _plcWatchers[deviceType] = deviceType
+                .WhenAnyValue(t => t.IsPLC)
+                .Skip(1)
+                .Where(isPlc => isPlc)
+                .Subscribe(_ => OnPlcFlagChecked(deviceType));
+        }
+
+        private void OnPlcFlagChecked(DeviceType deviceType)
+        {
+            
+            var existing = DeviceTypes.FirstOrDefault(t => t != deviceType && t.IsPLC);
+            if (existing == null){ deviceType.IsNew = true; return; };
+
+            Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+            {
+                deviceType.IsPLC = false;
+                Growl.Warning($"Тип ПЛК уже задан: '{existing.Name}'. Сначала снимите галочку с этого типа и сохраните.");
+            }));
+        }
+        private void UnWatchPlcFlag(DeviceType deviceType)
+        {
+            if (_plcWatchers.Remove(deviceType, out var watcher))
+                watcher.Dispose();
+        }
+
+        private void ClearPlcWatchers()
+        {
+            if(_watchedDeviceTypes != null)
+            {
+                _watchedDeviceTypes.CollectionChanged -= OnDeviceTypeChanged;
+                _watchedDeviceTypes = null;
+            }
+            foreach (var watcher in _plcWatchers.Values)
+            {
+                watcher.Dispose();
+            }
+            _plcWatchers.Clear();
         }
         #region LoadData
         private void RequestLoad(int index)
@@ -863,6 +960,7 @@ namespace SensorMap.ViewModel
         public ICommand RedoCommand { get; }
         public ICommand RecordEditCommand { get; }
         public ICommand AddSensorCharacteristic { get; }
+        public ICommand SetIsPLC_ForDeviceType { get; }
         public ICommand AddDeviceCharacteristic { get; }
         public ICommand RenameSensorType { get; }
         public ICommand RenameDeviceType { get; }

@@ -7,15 +7,15 @@ using System.Reactive.Linq;
 
 var settings = new ConnectionSettings() 
 {
-    Host = "192.168.1.10",
+    Host = "192.168.1.85",
     Protocol = "S7",
-    PollInterval = TimeSpan.FromMilliseconds(500),
+    PollInterval = TimeSpan.FromMilliseconds(50),
     Timeout = TimeSpan.FromSeconds(3),
     Parameters = new Dictionary<string, string>()
     {
-        ["CpuType"] = "S7-300",
+        ["CpuType"] = "300",
         ["Rack"] = "0",
-        ["Slot"] = "1"
+        ["Slot"] = "2"
     }
 };
 
@@ -23,7 +23,7 @@ await using var session = new ControllerSession(()=>ControllerDriverFactory.Crea
 session.StateChanged.Subscribe(s => Console.WriteLine($"Состояние: {s}"));
 
 var addresses = new List<SignalAddress>();
-foreach (var text in new[] {""})
+foreach (var text in new[] {"a136.0", "a136.1", "a136.2"})
 {
     if (SignalAddressParser.TryParse(text, MemoryArea.Input, out var address, out var error))
         addresses.Add(address);

@@ -1,4 +1,5 @@
-﻿using ReactiveUI;
+﻿using Newtonsoft.Json;
+using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using System.Collections;
 using System.Collections.ObjectModel;
@@ -92,8 +93,78 @@ namespace SensorMap.Model
                 DeviceID = DeviceID,
                 Device = Device,
                 MapObjects = new(MapObjects),
+                Protocol = Protocol,
+                Host = Host,
                 Files = Files
             };
         }
+        #region PLC_Connection
+        private string? _connectionParametersJson;
+        private string? _protocol;
+        private string? _host;
+        public string? Protocol
+        {
+            get => _protocol;
+            set => this.RaiseAndSetIfChanged(ref _protocol, value);
+        }
+        public string? Host
+        {
+            get => _host;
+            set => this.RaiseAndSetIfChanged(ref _host, value);
+        }
+        public string? ConnectionParametersJson
+        {
+            get => _connectionParametersJson;
+            set => this.RaiseAndSetIfChanged(ref _connectionParametersJson, value);
+        }
+
+        [NotMapped]
+        public IReadOnlyDictionary<string, string> ConnectionParameters
+        {
+            get
+            {
+                var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                if (string.IsNullOrWhiteSpace(_connectionParametersJson)) return result;
+                try
+                {
+                    var parsed = JsonConvert.DeserializeObject<Dictionary<string, string>>(_connectionParametersJson);
+                    if (parsed is not null)
+                        foreach (var pair in parsed) result[pair.Key] = pair.Value;
+                }
+                catch (JsonException)
+                {
+
+                }
+                return result;
+            }
+        }
+
+        public void SetConnectionParameter(string name, string? value)
+        {
+            var dict = new Dictionary<string, string>(ConnectionParameters, StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrWhiteSpace(value)) dict.Remove(name);
+            else dict[name] = value.Trim();
+
+            ConnectionParametersJson = dict.Count == 0 ? null : JsonConvert.SerializeObject(dict);
+        }
+        [NotMapped]
+        public string? CpuType
+        {
+            get => ConnectionParameters.GetValueOrDefault("CpuType");
+            set { SetConnectionParameter("CpuType", value); this.RaisePropertyChanged(); }
+        }
+        [NotMapped]
+        public string? Rack
+        {
+            get => ConnectionParameters.GetValueOrDefault("Rack");
+            set { SetConnectionParameter("Rack", value); this.RaisePropertyChanged(); }
+        }
+        [NotMapped]
+        public string? Slot
+        {
+            get => ConnectionParameters.GetValueOrDefault("Slot");
+            set { SetConnectionParameter("Slot", value); this.RaisePropertyChanged(); }
+        }
+        #endregion
     }
 }

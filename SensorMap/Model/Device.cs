@@ -1,4 +1,5 @@
-﻿using Newtonsoft.Json.Linq;
+﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using System;
@@ -7,6 +8,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Linq;
+using System.Net;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -21,6 +23,7 @@ namespace SensorMap.Model
         private byte[]? _image;
         private string _name = string.Empty;
         private DeviceType? _type;
+        
 
         [Key]public int Id { get; set; }
         [Reactive] public byte[]? Image
@@ -64,7 +67,8 @@ namespace SensorMap.Model
                 }
             }
         }
-[NotMapped] public bool IsModified
+       
+        [NotMapped] public bool IsModified
         {
             get => _isModified;
             set => this.RaiseAndSetIfChanged(ref _isModified, value);

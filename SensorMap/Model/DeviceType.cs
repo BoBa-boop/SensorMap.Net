@@ -10,6 +10,7 @@ namespace SensorMap.Model
     {
         private string? _name;
         private bool _isNew;
+        private bool _isPlc;
 
         [Key]
         [Reactive] public int Id { get; set; }
@@ -37,7 +38,15 @@ namespace SensorMap.Model
                 this.RaiseAndSetIfChanged(ref _isNew, value);
             }
         }
-
+        [Reactive]
+        public bool IsPLC
+        {
+            get => _isPlc;
+            set
+            {
+                this.RaiseAndSetIfChanged(ref _isPlc, value);
+            }
+        }
         public virtual ObservableCollection<Device>? Devices { get; set; }
         public virtual ObservableCollection<DeviceCharacteristic>? Characteristics { get; set; } = new ObservableCollection<DeviceCharacteristic>();
     }

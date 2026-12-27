@@ -70,6 +70,9 @@ namespace SensorMap.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsPLC")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .HasMaxLength(30)
                         .HasColumnType("TEXT");
@@ -158,8 +161,14 @@ namespace SensorMap.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("ConnectionParametersJson")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("DeviceID")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Host")
+                        .HasColumnType("TEXT");
 
                     b.Property<byte[]>("Image")
                         .HasColumnType("BLOB");
@@ -167,6 +176,9 @@ namespace SensorMap.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(250)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Protocol")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("SectorID")
@@ -266,6 +278,10 @@ namespace SensorMap.Migrations
             modelBuilder.Entity("SensorMap.Model.DeviceAssignment", b =>
                 {
                     b.HasBaseType("SensorMap.Model.MapObject");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("DeviceId")
                         .HasColumnType("INTEGER");

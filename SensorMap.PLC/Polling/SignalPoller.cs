@@ -7,6 +7,7 @@ using System.Reactive.Subjects;
 using System.Text;
 using System.Threading.Tasks;
 using System.Reactive.Linq;
+using SensorMap.PLC.Polling;
 
 namespace SensorMap.PLC.Pooling
 {
@@ -31,7 +32,7 @@ namespace SensorMap.PLC.Pooling
 
         public SignalPoller(ControllerSession session, TimeSpan interval)
         {
-            if (interval <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(interval));
+            ArgumentOutOfRangeException.ThrowIfLessThan(interval, PollingLimits.MinLimit);
             _session = session;
             _interval = interval;
         }

@@ -252,6 +252,7 @@ namespace SensorMap
             services.AddSingleton<IFileManagment, FileManagmentService>();
             services.AddTransient<IClipboard, ClipboardService>();
             services.AddSingleton<EditIdleService>();
+            services.AddSingleton<PlcConnectionService>();
             // Регистрация для создания VM без параметров
             services.AddSingleton<Func<Type, ReactiveObject>>(serviceProvider => viewModelType =>
             (ReactiveObject)serviceProvider.GetRequiredService(viewModelType));

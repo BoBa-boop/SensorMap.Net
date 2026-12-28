@@ -1,0 +1,27 @@
+﻿<hc:Window x:Class="SensorMap.View.ConnectionSettingsWindow"
+           xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+           xmlns:hc="https://handyorg.github.io/handycontrol"
+           Title="Параметры подключения" Width="360" SizeToContent="Height"
+           WindowStartupLocation="CenterScreen" ResizeMode="NoResize">
+    <StackPanel Margin="15" hc:Poptip.Placement="Right">
+        <ComboBox hc:InfoElement.Title="Протокол" Margin="0,0,0,8"
+                  ItemsSource="{Binding Protocols}" SelectedItem="{Binding Protocol}"/>
+        <hc:TextBox hc:InfoElement.Title="IP-адрес контроллера" Margin="0,0,0,8"
+                 Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}"/>
+        <hc:TextBox hc:InfoElement.Title="Модель CPU" hc:InfoElement.Placeholder="например, S7-315" Margin="0,0,0,8"
+                 Text="{Binding CpuType, UpdateSourceTrigger=PropertyChanged}"/>
+        <hc:UniformSpacingPanel Spacing="8" Margin="0,0,0,8">
+            <hc:TextBox Width="150" hc:InfoElement.Title="Rack" hc:InfoElement.Placeholder="по умолчанию"
+                     Text="{Binding Rack, UpdateSourceTrigger=PropertyChanged}"/>
+            <hc:TextBox Width="150" hc:InfoElement.Title="Slot" hc:InfoElement.Placeholder="по умолчанию"
+                     Text="{Binding Slot, UpdateSourceTrigger=PropertyChanged}"/>
+        </hc:UniformSpacingPanel>
+        <TextBlock Text="{Binding Error}" Foreground="Red" TextWrapping="Wrap" Margin="0,0,0,8"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="ОК" IsDefault="True" Click="OK_Click" IsEnabled="{Binding IsValid}"
+                    Style="{StaticResource ButtonPrimary}" Margin="0,0,8,0"/>
+            <Button Content="Отмена" IsCancel="True"/>
+        </StackPanel>
+    </StackPanel>
+</hc:Window>

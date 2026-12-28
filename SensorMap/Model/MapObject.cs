@@ -6,6 +6,8 @@ using System.Windows;
 using System.Windows.Controls;
 namespace SensorMap.Model
 {
+    /// <summary>Что показывать на карте: заданный цвет, выключен (серый) или включён (красный).</summary>
+    public enum SignalIndication { None, Off, On }
     public abstract class MapObject : ReactiveObject, ICloneable
     {
         private double _x;
@@ -135,6 +137,15 @@ namespace SensorMap.Model
             set => this.RaiseAndSetIfChanged(ref _toDelete, value);
         }
 
+        private SignalIndication _indication;
+
+        /// <summary>Только для отображения, в БД не хранится и в Clone не копируется.</summary>
+        [NotMapped]
+        public SignalIndication Indication
+        {
+            get => _indication;
+            set => this.RaiseAndSetIfChanged(ref _indication, value);
+        }
         public abstract object Clone();
         public abstract UIElement FindInCanvas(Canvas canvas);
     }

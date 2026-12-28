@@ -95,6 +95,7 @@ namespace SensorMap.Model
                 MapObjects = new(MapObjects),
                 Protocol = Protocol,
                 Host = Host,
+                ConnectionParametersJson = ConnectionParametersJson,
                 Files = Files
             };
         }

@@ -156,39 +156,30 @@ namespace SensorMap.ViewModel
             {
                 if (obj == null) return Observable.Empty<string>();
 
-                //var common = Observable.Merge(
-                //    obj.WhenAnyValue(m => m.Description).Skip(1).Select(_ => "Description"),
-                //    obj.WhenAnyValue(m=>m.Image).Skip(1).Select(_=>"Image"));
-                //return obj switch
-                //{
-                //    SensorAssignments s => common.Merge(
-                //        s.WhenAnyValue(x => x.Address).Skip(1).Select(_ => "Address"),
-                //        s.WhenAnyValue(x => x.Sensor.Name).Skip(1).Select(_ => "Sensor.Name")),
-                //    DeviceAssignment d => common.Merge(
-                //        d.WhenAnyValue(x => x.Device.Name).Skip(1).Select(_ => "Device.Name")),
-                //    _ => common
-                //};
+                // Свойства, общие для датчиков и устройств (первое значение пропускаем)
+                var common = Observable.Merge(
+                    obj.WhenAnyValue(m => m.Description).Skip(1).Select(_ => "Description"),
+                    obj.WhenAnyValue(m => m.Image).Skip(1).Select(_ => "Image"));
 
-                // Свойства самого объекта (пропускаем первое значение сразу)
-                var descriptionChanged = obj.WhenAnyValue(m => m.Description).Skip(1).Select(_ => "Description");
-                var imageChanged = obj.WhenAnyValue(m => m.Image).Skip(1).Select(_ => "Image");
+                return obj switch
+                {
+                    SensorAssignments s => Observable.Merge(
+                        common,
+                        s.WhenAnyValue(x => x.Address).Skip(1).Select(_ => "Address"),
+                        s.WhenAnyValue(x => x.Sensor.Name).Skip(1).Select(_ => "Sensor.Name")),
 
-                // Ищем связанные элементы. Используем метод для безопасного получения потока.
-                var addressChanged = GetSensorObservable(obj.Id, s => s.WhenAnyValue(x => x.Address),"Address");
-                var nameSensorChanged = GetSensorObservable(obj.Id, s => s.WhenAnyValue(x => x.Sensor.Name),"Sensor.Name");
-                var nameDeviceChanged = GetDeviceObservable(obj.Id, d => d.WhenAnyValue(x => x.Device.Name),"Device.Name");
+                    DeviceAssignment d => Observable.Merge(
+                        common,
+                        d.WhenAnyValue(x => x.Address).Skip(1).Select(_ => "Address"),
+                        d.WhenAnyValue(x => x.Device.Name).Skip(1).Select(_ => "Device.Name")),
 
-                return Observable.Merge(
-                    descriptionChanged,
-                    imageChanged,
-                    addressChanged,
-                    nameSensorChanged,
-                    nameDeviceChanged
-                );
+                    _ => common
+                };
             })
             .Switch()
             .Subscribe(propertyName =>
             {
+                if (SelectedMapObject == null) return;
                 SelectedMapObject.IsModified = true;
                 HasChanges = true;
             });

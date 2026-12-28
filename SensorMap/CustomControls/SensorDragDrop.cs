@@ -528,6 +528,7 @@ namespace SensorMap.CustomControls
                     newObj.IsNew = true;
                     newObj.Description = "Копия";
                     if (newObj is SensorAssignments sa) sa.Address = string.Empty;
+                    if (newObj is DeviceAssignment da) da.Address = string.Empty;
                     IsPasting = true;
                     ItemsSource.Add(newObj);
                     var uiElement = GetAllMapElements()

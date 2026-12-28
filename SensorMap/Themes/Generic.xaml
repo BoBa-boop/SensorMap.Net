@@ -162,6 +162,12 @@
                         
                     </Canvas>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding SensorData.Indication, RelativeSource={RelativeSource TemplatedParent}}" Value="On">
+                            <Setter TargetName="PART_Sensor" Property="Background" Value="#E53935"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding SensorData.Indication, RelativeSource={RelativeSource TemplatedParent}}" Value="Off">
+                            <Setter TargetName="PART_Sensor" Property="Background" Value="#9E9E9E"/>
+                        </DataTrigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="IsMouseOver" Value="True"/>
@@ -302,6 +308,12 @@
                         
                     </Canvas>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding DeviceData.Indication, RelativeSource={RelativeSource TemplatedParent}}" Value="On">
+                            <Setter TargetName="PART_Device" Property="Background" Value="#E53935"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DeviceData.Indication, RelativeSource={RelativeSource TemplatedParent}}" Value="Off">
+                            <Setter TargetName="PART_Device" Property="Background" Value="#9E9E9E"/>
+                        </DataTrigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="IsMouseOver" Value="True"/>

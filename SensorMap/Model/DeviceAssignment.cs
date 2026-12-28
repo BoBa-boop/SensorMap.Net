@@ -11,7 +11,7 @@ namespace SensorMap.Model
     public class DeviceAssignment:MapObject
     {
         private Device? _device;
-        private string _address;
+        private string _address = string.Empty;
 
         public virtual int DeviceId { get; set; }
 

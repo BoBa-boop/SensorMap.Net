@@ -9,11 +9,14 @@ using SensorMap.Commands.SensorCommands;
 using SensorMap.Interfaces;
 using SensorMap.Logging;
 using SensorMap.Model;
+using SensorMap.PLC.Polling;
+using SensorMap.PLC.Addressing;
+using SensorMap.PLC.Connection;
+using SensorMap.PLC.Drivers.S7;
 using SensorMap.Services;
 using SensorMap.View;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Linq;
+using System.Reactive;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Windows;
@@ -22,6 +25,7 @@ using System.Windows.Input;
 using DataFormats = System.Windows.DataFormats;
 using DataObject = System.Windows.DataObject;
 using DragDropEffects = System.Windows.DragDropEffects;
+using SensorMap.PLC.Signals;
 
 namespace SensorMap.ViewModel
 {
@@ -52,7 +56,8 @@ namespace SensorMap.ViewModel
         private TreeViewCollection<DeviceType, Device>? devices;
         private TreeViewCollection<SensorType, Sensor>? sensors;
         private ObservableCollection<Sector>? sectors = new();
-
+        /// <summary>Адрес → объекты карты, которые его показывают (на один адрес может быть несколько).</summary>
+        private Dictionary<SignalAddress, List<MapObject>> _signalMap = new();
         #region Props
         private UndoRedoStack CurrentStack
         {
@@ -205,6 +210,36 @@ namespace SensorMap.ViewModel
             }
         }
         #endregion
+        #region PLC_Connection
+        private readonly PlcConnectionService _plc = new();
+        private int _pollIntervalMs = 500;
+
+        public PlcConnectionService Plc => _plc;
+
+        /// <summary>Скорость опроса, мс. В БД не хранится. Только целые значения в пределах лимитов.</summary>
+        public int PollIntervalMs
+        {
+            get => _pollIntervalMs;
+            set => this.RaiseAndSetIfChanged(ref _pollIntervalMs, Math.Clamp(value,
+                (int)PollingLimits.MinLimit.TotalMilliseconds,
+                (int)PollingLimits.MaxLimit.TotalMilliseconds));
+        }
+
+        /// <summary>Слайдер и параметры доступны, пока нет активного подключения.</summary>
+        public bool IsPlcIdle => Plc.State is PlcLinkState.Disconnected or PlcLinkState.Error;
+
+        public string PlcStatusText => Plc.State switch
+        {
+            PlcLinkState.Connecting => "Подключение…",
+            PlcLinkState.Connected => "Подключено",
+            PlcLinkState.Error => string.IsNullOrEmpty(Plc.LastError) ? "Ошибка связи" : $"Ошибка: {Plc.LastError}",
+            _ => "Не подключено"
+        };
+
+        public ReactiveCommand<Unit, Unit> ConnectCommand { get; }
+        public ReactiveCommand<Unit, Unit> DisconnectCommand { get; }
+        public ReactiveCommand<Unit, Unit> OpenConnectionSettingsCommand { get; }
+        #endregion
         public MechanismVM( IDataService service, INavigation _nav,
             IAppDbContextFactory appDbContextFactory, ITempImage imageControl,
             IFileManagment fileManagment,
@@ -345,8 +380,23 @@ namespace SensorMap.ViewModel
                 if (obj == null) return false;
                 else return true;
             });
-            
-            
+
+            #region PLC_Connection
+            var plcState = _plc.WhenAnyValue(x => x.State);
+            var isIdle = plcState.Select(s => s is PlcLinkState.Disconnected or PlcLinkState.Error);
+            var isLinked = plcState.Select(s => s is PlcLinkState.Connected or PlcLinkState.Connecting);
+
+            ConnectCommand = ReactiveCommand.CreateFromTask(ConnectToPlcAsync,
+                isIdle.CombineLatest(this.WhenAnyValue(x => x.CurrentMech), (idle, mech) => idle && mech != null));
+            DisconnectCommand = ReactiveCommand.CreateFromTask(() => _plc.DisconnectAsync(), isLinked);
+            OpenConnectionSettingsCommand = ReactiveCommand.Create(OpenConnectionSettings, isIdle.CombineLatest(this.WhenAnyValue(x => x.CurrentMech), (idle, mech) => idle && mech != null));
+
+            _plc.WhenAnyValue(x => x.State, x => x.LastError).Subscribe(_ =>
+            {
+                this.RaisePropertyChanged(nameof(IsPlcIdle));
+                this.RaisePropertyChanged(nameof(PlcStatusText));
+            });
+            #endregion
 
             UndoCommand = new RelayCommand(() => CurrentStack?.Undo());
             RedoCommand = new RelayCommand(() => CurrentStack?.Redo());
@@ -359,7 +409,20 @@ namespace SensorMap.ViewModel
             });
             this.WhenActivated(disposables =>
             {
-                
+                this.WhenAnyValue(x => x.CurrentMech)
+                .Skip(1)
+                .Subscribe(async mech => await _plc.DisconnectAsync())
+                .DisposeWith(disposables);
+
+                _plc.WhenAnyValue(x => x.State)
+                .Subscribe(OnPlcStateChanged)
+                .DisposeWith(disposables);
+
+                _plc.Values
+                    .ObserveOn(RxApp.MainThreadScheduler) 
+                    .Subscribe(OnPlcValues)
+                    .DisposeWith(disposables);
+
                 _service.WhenAnyValue(x => x.IsEditMode)
                     .BindTo(this, x => x.IsEditMode)
                     .DisposeWith(disposables);
@@ -377,6 +440,10 @@ namespace SensorMap.ViewModel
                                             SectorID = x.SectorID,
                                             Id = x.Id,
                                             Image = x.Image,
+                                            DeviceID = x.DeviceID,
+                                            Protocol = x.Protocol,
+                                            Host = x.Host,
+                                            ConnectionParametersJson = x.ConnectionParametersJson,
                                         }).ToList());
                             }
                     })
@@ -394,7 +461,8 @@ namespace SensorMap.ViewModel
                     SensorTypes?.Clear(); 
                     Sectors?.Clear();
                     _undoRedoStacks?.Clear();
-                    
+                    _ = _plc.DisconnectAsync();
+                    ResetIndication();
                 }).DisposeWith(disposables);
 
                 var transferDataSector = curMechanism?.SectorID ?? _service.CurrentSector_Global?.Id;
@@ -409,6 +477,145 @@ namespace SensorMap.ViewModel
             });
         }
 
+        #region PLC_Connection
+        private void OpenConnectionSettings()
+        {
+            if (CurrentMech == null) return;
+
+            var vm = new ConnectionSettingsVM(CurrentMech);
+            var window = new ConnectionSettingsWindow { DataContext = vm };
+
+            if (window.ShowDialog() != true || !vm.IsChanged) return;
+
+            vm.ApplyTo(CurrentMech);
+            CurrentMech.IsModified = true;   // Save() запишет Protocol, Host и ConnectionParametersJson
+            HasChanges = true;
+        }
+
+        private async Task ConnectToPlcAsync()
+        {
+            var mech = CurrentMech!;
+
+            if (string.IsNullOrWhiteSpace(mech.Host))
+            {
+                Growl.Warning("Не указан адрес контроллера. Откройте «Параметры подключения».");
+                return;
+            }
+
+            // Проверяем параметры S7 заранее, чтобы показать понятную ошибку, а не бесконечные попытки
+            var protocol = string.IsNullOrWhiteSpace(mech.Protocol) ? "S7" : mech.Protocol!;
+            if (protocol.Equals("S7", StringComparison.OrdinalIgnoreCase))
+            {
+                var check = new ConnectionSettings { Protocol = protocol, Host = mech.Host!, Parameters = mech.ConnectionParameters };
+                if (!S7ConnectionOptions.TryCreate(check, out _, out var error))
+                {
+                    Growl.Warning(error ?? "Некорректные параметры подключения.");
+                    return;
+                }
+            }
+
+            var map = BuildSignalMap(mech, out int badCount);
+            if (badCount > 0) Growl.Warning($"Адресов с ошибкой: {badCount}. Они читаться не будут.");
+            if (map.Count == 0)
+            {
+                Growl.Warning("На схеме нет датчиков и устройств с корректным адресом.");
+                return;
+            }
+
+            ResetIndication();      // сбросить цвета прошлого подключения
+            _signalMap = map;
+
+            try
+            {
+                await _plc.ConnectAsync(mech, TimeSpan.FromMilliseconds(PollIntervalMs), map.Keys.ToList());
+            }
+            catch (Exception ex)
+            {
+                ResetIndication();
+                Logger.Error(ex, "Ошибка подключения к ПЛК");
+                Growl.Error("Не удалось запустить опрос: " + ex.Message);
+            }
+        }
+        private void ResetIndication() => SetIndication(SignalIndication.None);
+
+        private void SetIndication(SignalIndication value)
+        {
+            foreach (var list in _signalMap.Values)
+                foreach (var obj in list)
+                    obj.Indication = value;
+        }
+
+        private static Dictionary<SignalAddress, List<MapObject>> BuildSignalMap(Mechanism mech, out int badCount)
+        {
+            var map = new Dictionary<SignalAddress, List<MapObject>>();
+            badCount = 0;
+
+            foreach (var obj in mech.MapObjects ?? Enumerable.Empty<MapObject>())
+            {
+                (string? text, MemoryArea area) = obj switch
+                {
+                    SensorAssignments s => (s.Address, MemoryArea.Input),
+                    DeviceAssignment d => (d.Address, MemoryArea.Output),
+                    _ => (null, MemoryArea.Input)
+                };
+
+                if (string.IsNullOrWhiteSpace(text)) continue;   // адрес не задан: не ошибка
+
+                if (!SignalAddressParser.TryParse(text, area, out var address, out _))
+                {
+                    badCount++;
+                    continue;
+                }
+
+                // PEW/PAW пока не читаем: такие объекты остаются в заданном цвете
+                if (address.Area is MemoryArea.PeripheryInput or MemoryArea.PeripheryOutput) continue;
+
+                if (!map.TryGetValue(address, out var list)) map[address] = list = new List<MapObject>();
+                list.Add(obj);
+            }
+            return map;
+        }
+        /// <summary>Состояние связи: нет связи — серый, отключили — заданные цвета.</summary>
+        private void OnPlcStateChanged(PlcLinkState state)
+        {
+            switch (state)
+            {
+                case PlcLinkState.Connecting:
+                case PlcLinkState.Error:
+                    SetIndication(SignalIndication.Off);   // ждём данные или связь потеряна
+                    break;
+                case PlcLinkState.Disconnected:
+                    ResetIndication();
+                    break;
+                    // Connected: цвета выставят значения из OnPlcValues
+            }
+        }
+
+        private void OnPlcValues(IReadOnlyList<SignalValue> values)
+        {
+            // Запоздавшие значения после потери связи или отключения не должны перекрасить карту
+            if (_plc.State != PlcLinkState.Connected) return;
+
+            foreach (var value in values)
+            {
+                if (!_signalMap.TryGetValue(value.Address, out var objects)) continue;
+                var indication = ToIndication(value);
+                foreach (var obj in objects) obj.Indication = indication;
+            }
+        }
+
+        private static SignalIndication ToIndication(SignalValue value)
+        {
+            if (value.Quality != SignalQuality.Good || value.Value is null) return SignalIndication.Off;
+
+            return value.Value switch
+            {
+                bool b => b ? SignalIndication.On : SignalIndication.Off,
+                // байт, слово, двойное слово: считаем включённым при ненулевом значении
+                _ => Convert.ToInt64(value.Value) != 0 ? SignalIndication.On : SignalIndication.Off
+            };
+        }
+        #endregion
         private async void Save()
         {
             bool hasAnySuccess = false;

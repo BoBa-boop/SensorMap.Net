@@ -24,328 +24,369 @@
         <KeyBinding Key="Y" Modifiers="Ctrl" Command="{Binding RedoCommand}"/>
     </UserControl.InputBindings>
     <hc:TransitioningContentControl TransitionMode="Bottom2TopWithFade">
-    <Grid>
-            <Grid.Resources>
-                <Converter:EqualMechGroup x:Key="mechGroup"/>
-            </Grid.Resources>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="30"/>
-            <RowDefinition Height="*" MinHeight="300"/>
-        </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" MaxWidth="220" MinWidth="50"/>
-            <ColumnDefinition Width="*" MinWidth="400"/>
-        </Grid.ColumnDefinitions>
-            <hc:SimpleStackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" Background="{StaticResource BorderBrush}">
-                <hc:SimpleStackPanel Orientation="Horizontal"
+        <Border BorderThickness="3" CornerRadius="2">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Plc.State}" Value="Connected">
+                            <Setter Property="BorderBrush" Value="#2E9E4F"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Plc.State}" Value="Connecting">
+                            <Setter Property="BorderBrush" Value="#E0A100"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Plc.State}" Value="Error">
+                            <Setter Property="BorderBrush" Value="#D9363E"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <Grid>
+                <Grid.Resources>
+                    <Converter:EqualMechGroup x:Key="mechGroup"/>
+                </Grid.Resources>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="45"/>
+                    <RowDefinition Height="*" MinHeight="300"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="220" MinWidth="50"/>
+                    <ColumnDefinition Width="*" MinWidth="400"/>
+                </Grid.ColumnDefinitions>
+                <hc:SimpleStackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" Background="{StaticResource BorderBrush}">
+                    <hc:SimpleStackPanel Orientation="Horizontal" Margin="5,0" VerticalAlignment="Top"
                     Visibility="{Binding IsEditMode,Converter={StaticResource Boolean2VisibilityConverter}}">
-                <Button hc:IconElement.Geometry="{StaticResource RotateLeftGeometry}" hc:IconElement.Width="18" hc:IconElement.Height="18"
+                        <Button hc:IconElement.Geometry="{StaticResource RotateLeftGeometry}" hc:IconElement.Width="18" hc:IconElement.Height="18"
                         ToolTip="Отменить (CTRL+Z)" 
                         IsEnabled="{Binding CanUndo,UpdateSourceTrigger=PropertyChanged}"
                         Command="{Binding UndoCommand}"/>
-                <Button hc:IconElement.Geometry="{StaticResource RotateRightGeometry}" hc:IconElement.Width="18" hc:IconElement.Height="18"
+                        <Button hc:IconElement.Geometry="{StaticResource RotateRightGeometry}" hc:IconElement.Width="18" hc:IconElement.Height="18"
                         ToolTip="Вернуть (CTRL+Y)"
                         IsEnabled="{Binding CanRedo,UpdateSourceTrigger=PropertyChanged}"
                         Command="{Binding RedoCommand}"/>
-                <hc:SimpleStackPanel Orientation="Horizontal" Margin="5,0,0,0">
-                    <hc:Badge Status="Processing"
+                        <hc:SimpleStackPanel Orientation="Horizontal" Margin="5,0,0,0">
+                            <hc:Badge Status="Processing"
                               BadgeMargin="0,2"
                               HorizontalContentAlignment="Right"
                               Style="{StaticResource BadgeDanger}"
                               ShowBadge="{Binding HasChanges,UpdateSourceTrigger=PropertyChanged}">
-                            <Button ToolTip="Сохранить" Command="{Binding SaveCommand}"
+                                <Button ToolTip="Сохранить" Command="{Binding SaveCommand}"
                                 IsEnabled="{Binding IsEditMode}" Padding="3">
-                            <Button.Content>
-                                <Image Source="{StaticResource SaveImage}"/>
-                            </Button.Content>
-                        </Button>
-                    </hc:Badge>
-                    <Button Content="Участки" Margin="5,0" Command="{Binding NavigateToSectors}"/>
-                </hc:SimpleStackPanel>
-                </hc:SimpleStackPanel>
-                <CheckBox x:Name="chBox" IsChecked="{Binding ElementName=ccSensorMap, Path=IsHideAddresses,UpdateSourceTrigger=PropertyChanged}"
-                          Margin="5,0">
-                    <CheckBox.Style>
-                    <Style TargetType="CheckBox" BasedOn="{StaticResource CheckBoxBaseStyle}">
-                        <Setter Property="Visibility" Value="Visible"/>
-                        <Setter Property="Content" Value="Скрыть адреса датчиков"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding ElementName=ccSensorMap,Path=ItemsSource.Count}" Value="0">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                    </CheckBox.Style>
-                </CheckBox>
-                <Button ToolTip="Показать список датчиков" Padding="2"
+                                    <Button.Content>
+                                        <Image Source="{StaticResource SaveImage}"/>
+                                    </Button.Content>
+                                </Button>
+                            </hc:Badge>
+                            <Button Content="Участки" Margin="5,0" Command="{Binding NavigateToSectors}"/>
+                        </hc:SimpleStackPanel>
+                    </hc:SimpleStackPanel>
+                    <CheckBox x:Name="chBox" IsChecked="{Binding ElementName=ccSensorMap, Path=IsHideAddresses,UpdateSourceTrigger=PropertyChanged}"
+                          Margin="5,5" VerticalAlignment="Top">
+                        <CheckBox.Style>
+                            <Style TargetType="CheckBox" BasedOn="{StaticResource CheckBoxBaseStyle}">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Setter Property="Content" Value="Скрыть адреса датчиков"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ElementName=ccSensorMap,Path=ItemsSource.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </CheckBox.Style>
+                    </CheckBox>
+                    <Button ToolTip="Показать список датчиков" Padding="2"
+                            VerticalAlignment="Top"
                         Command="{Binding ShowSensorMechanism}" CommandParameter="{Binding CurrentMech}">
-                    <Button.Content>
-                        <Image Source="{StaticResource ListImage}"/>
-                    </Button.Content>
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
-                            <Setter Property="IsEnabled" Value="True"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ElementName=ccSensorMap,Path=ItemsSource.Count}" Value="0">
-                                    <Setter Property="IsEnabled" Value="False"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-                <Button ToolTip="Параметры подключения"
-                            Padding="3">
+                        <Button.Content>
+                            <Image Source="{StaticResource ListImage}"/>
+                        </Button.Content>
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+                                <Setter Property="IsEnabled" Value="True"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ElementName=ccSensorMap,Path=ItemsSource.Count}" Value="0">
+                                        <Setter Property="IsEnabled" Value="False"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button ToolTip="Полезные файлы"
+                            VerticalAlignment="Top"
+                        Padding="3"
+                        Command="{Binding ShowScheme}" CommandParameter="{Binding CurrentMech}">
+                        <Button.Content>
+                            <Image Source="{StaticResource DocumentStarImage}"/>
+                        </Button.Content>
+                    </Button>
+                    <Button ToolTip="Параметры подключения" Padding="3"
+                            VerticalAlignment="Top"
+        Command="{Binding OpenConnectionSettingsCommand}">
                         <Button.Content>
                             <Image Source="{StaticResource CogsImage}"/>
                         </Button.Content>
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
-                            <Setter Property="IsEnabled" Value="True"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsEditMode}" Value="False">
-                                    <Setter Property="IsEnabled" Value="False"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-                <Button ToolTip="Полезные файлы"
-                        Padding="3"
-                        Command="{Binding ShowScheme}" CommandParameter="{Binding CurrentMech}">
-                    <Button.Content>
-                        <Image Source="{StaticResource DocumentStarImage}"/>
-                    </Button.Content>
-                </Button>
-                <hc:ButtonGroup Margin="25,0,5,0">
-                    <Button Style="{StaticResource ButtonSuccess}" Content="Подключиться"/>
-                    <Button Style="{StaticResource ButtonDanger}" Content="Отключиться"/>
-                </hc:ButtonGroup>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="5">
-                    <TextBlock Text="{Binding ElementName=sl,Path=Value}" Margin="5,0"/>
-                    <Slider x:Name="sl" Maximum="1500" Minimum="350" Width="200" 
-                            TickPlacement="BottomRight" TickFrequency="150"/>
-                </StackPanel>
-            </hc:SimpleStackPanel>
-            <Border Grid.Row="1"  Background="{StaticResource BorderBrush}">
-                <ScrollViewer PreviewMouseWheel="ScrollViewer_PreviewMouseWheel">
-                <StackPanel Orientation="Vertical" Margin="7">
-                    <Expander Background="{StaticResource TitleBrush}"
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsEditMode}" Value="False">
+                                        <Setter Property="IsEnabled" Value="False"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+
+                    <hc:ButtonGroup Margin="25,0,5,0" VerticalAlignment="Top">
+                        <Button Style="{StaticResource ButtonSuccess}" Content="Подключиться"
+            Command="{Binding ConnectCommand}"/>
+                        <Button Style="{StaticResource ButtonPrimary}" Content="Отключиться"
+            Command="{Binding DisconnectCommand}"/>
+                    </hc:ButtonGroup>
+
+                    <StackPanel Margin="10,0,5,0" VerticalAlignment="Top" Width="260"
+                                IsEnabled="{Binding IsPlcIdle}">
+                        <TextBlock Text="{Binding PollIntervalMs, StringFormat='Скорость опроса: {0} мс'}"
+                                   HorizontalAlignment="Center"/>
+                        <Slider Minimum="350" Maximum="1500" Margin="12,0"
+                                Value="{Binding PollIntervalMs, Mode=TwoWay}"
+                                TickFrequency="50" IsSnapToTickEnabled="True" TickPlacement="BottomRight"
+                                AutoToolTipPlacement="TopLeft" AutoToolTipPrecision="0"/>
+                        <!-- Метки: ширина колонок = расстояние между метками (150, 250, 250, 250, 250 мс) -->
+                        <Grid Margin="12,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150*"/>
+                                <ColumnDefinition Width="250*"/>
+                                <ColumnDefinition Width="250*"/>
+                                <ColumnDefinition Width="250*"/>
+                                <ColumnDefinition Width="250*"/>
+                            </Grid.ColumnDefinitions>
+                        </Grid>
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding PlcStatusText}" VerticalAlignment="Center" Margin="10,0"/>
+                </hc:SimpleStackPanel>
+                <Border Grid.Row="1"  Background="{StaticResource BorderBrush}"
+                        VerticalAlignment="Top">
+                    <ScrollViewer PreviewMouseWheel="ScrollViewer_PreviewMouseWheel">
+                        <StackPanel Orientation="Vertical" Margin="5,-5">
+                            <Expander Background="{StaticResource TitleBrush}"
                               Foreground="WhiteSmoke"
                               IsExpanded="True" Margin="0,5">
-                        <Expander.Header>
-                            <TextBlock Text="Список Участков" FontSize="16" FontWeight="Medium"/>
-                        </Expander.Header>
-                        <ListBox ItemsSource="{Binding Sectors,UpdateSourceTrigger=PropertyChanged}"
+                                <Expander.Header>
+                                    <TextBlock Text="Список Участков" FontSize="16" FontWeight="Medium"/>
+                                </Expander.Header>
+                                <ListBox ItemsSource="{Binding Sectors,UpdateSourceTrigger=PropertyChanged}"
                                  SelectedValue="{Binding CurrentSector}"  DisplayMemberPath="Name">
-                        </ListBox>
-                    </Expander>
-                    <Expander Background="{StaticResource TitleBrush}"
+                                </ListBox>
+                            </Expander>
+                            <Expander Background="{StaticResource TitleBrush}"
                               Foreground="WhiteSmoke"
                               Margin="0,5"
                               IsExpanded="True"
                               Visibility="{Binding CurrentSector,Converter={StaticResource Object2VisibilityConverter}}">
-                        <Expander.Header>
-                            <TextBlock Text="Механизмы" FontSize="16" FontWeight="Medium"/>
-                        </Expander.Header>
-                        <Expander.Resources>
-                            <CollectionViewSource x:Key="MechCollection" Source="{Binding Path=CurrentSector.Mechanisms,UpdateSourceTrigger=PropertyChanged}">
-                                <CollectionViewSource.GroupDescriptions>
-                                    <PropertyGroupDescription PropertyName="Name" Converter="{StaticResource mechGroup}"/>
-                                </CollectionViewSource.GroupDescriptions>
+                                <Expander.Header>
+                                    <TextBlock Text="Механизмы" FontSize="16" FontWeight="Medium"/>
+                                </Expander.Header>
+                                <Expander.Resources>
+                                    <CollectionViewSource x:Key="MechCollection" Source="{Binding Path=CurrentSector.Mechanisms,UpdateSourceTrigger=PropertyChanged}">
+                                        <CollectionViewSource.GroupDescriptions>
+                                            <PropertyGroupDescription PropertyName="Name" Converter="{StaticResource mechGroup}"/>
+                                        </CollectionViewSource.GroupDescriptions>
 
-                                <CollectionViewSource.SortDescriptions>
-                                    <scm:SortDescription PropertyName="Name"/>
-                                </CollectionViewSource.SortDescriptions>
-                            </CollectionViewSource>
+                                        <CollectionViewSource.SortDescriptions>
+                                            <scm:SortDescription PropertyName="Name"/>
+                                        </CollectionViewSource.SortDescriptions>
+                                    </CollectionViewSource>
 
-                            <CollectionViewSource x:Key="SimpleMechCollection" Source="{Binding CurrentSector.Mechanisms}"/>
-                        </Expander.Resources>
-                        <TreeView ItemsSource="{Binding Source={StaticResource MechCollection},Path=Groups}">
-                            <i:Interaction.Behaviors>
-                                <beh:TreeViewBehavior SelectedItem="{Binding CurrentMech,Mode=OneWayToSource,UpdateSourceTrigger=PropertyChanged}"
+                                    <CollectionViewSource x:Key="SimpleMechCollection" Source="{Binding CurrentSector.Mechanisms}"/>
+                                </Expander.Resources>
+                                <TreeView ItemsSource="{Binding Source={StaticResource MechCollection},Path=Groups}">
+                                    <i:Interaction.Behaviors>
+                                        <beh:TreeViewBehavior SelectedItem="{Binding CurrentMech,Mode=OneWayToSource,UpdateSourceTrigger=PropertyChanged}"
                                                       SelectedItemType="Mechanism"/>
-                            </i:Interaction.Behaviors>
-                            <TreeView.ItemTemplate>
-                                <HierarchicalDataTemplate DataType="{x:Type CollectionViewGroup}"
+                                    </i:Interaction.Behaviors>
+                                    <TreeView.ItemTemplate>
+                                        <HierarchicalDataTemplate DataType="{x:Type CollectionViewGroup}"
                                                           ItemsSource="{Binding Items}">
-                                    <TextBlock Text="{Binding Name}"/>
-                                    <HierarchicalDataTemplate.ItemTemplate>
-                                        <DataTemplate DataType="{x:Type CollectionViewGroup}">
                                             <TextBlock Text="{Binding Name}"/>
-                                        </DataTemplate>
-                                    </HierarchicalDataTemplate.ItemTemplate>
-                                </HierarchicalDataTemplate>
-                            </TreeView.ItemTemplate>
-                        </TreeView>
-                       
-                    </Expander>
-                    <Expander IsExpanded="True"
+                                            <HierarchicalDataTemplate.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type CollectionViewGroup}">
+                                                    <TextBlock Text="{Binding Name}"/>
+                                                </DataTemplate>
+                                            </HierarchicalDataTemplate.ItemTemplate>
+                                        </HierarchicalDataTemplate>
+                                    </TreeView.ItemTemplate>
+                                </TreeView>
+
+                            </Expander>
+                            <Expander IsExpanded="True"
                               Margin="0,5"
                               Foreground="WhiteSmoke"
                               Background="{StaticResource DarkInfoBrush}">
-                        <Expander.Header>
-                            <TextBlock Text="Датчики" FontSize="16" FontWeight="Medium"/>
-                        </Expander.Header>
-                        <TreeView Name="twSensors" IsEnabled="{Binding IsEditMode,UpdateSourceTrigger=PropertyChanged}"
+                                <Expander.Header>
+                                    <TextBlock Text="Датчики" FontSize="16" FontWeight="Medium"/>
+                                </Expander.Header>
+                                <TreeView Name="twSensors" IsEnabled="{Binding IsEditMode,UpdateSourceTrigger=PropertyChanged}"
                                       ItemsSource="{Binding ElementName=root, Path=DataContext.Sensors.Nodes}" >
-                            <i:Interaction.Behaviors>
-                                <beh:TreeViewBehavior SelectedItem="{Binding CurrentSensor,Mode=OneWayToSource,UpdateSourceTrigger=PropertyChanged}"
+                                    <i:Interaction.Behaviors>
+                                        <beh:TreeViewBehavior SelectedItem="{Binding CurrentSensor,Mode=OneWayToSource,UpdateSourceTrigger=PropertyChanged}"
                                                       SelectedItemType="Sensor"/>
-                            </i:Interaction.Behaviors>
-                            <i:Interaction.Triggers>
-                                <i:EventTrigger EventName="MouseDoubleClick">
-                                    <i:InvokeCommandAction Command="{Binding AddSensorToMap}" CommandParameter="{Binding CurrentSensor}"/>
-                                </i:EventTrigger>
-                            </i:Interaction.Triggers>
-                            <TreeView.ItemTemplate>
-                                <HierarchicalDataTemplate ItemsSource="{Binding Children}">
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Name}"/>
-                                    </StackPanel>
-                                    <HierarchicalDataTemplate.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock x:Name="txt" Text="{Binding Path=Data.Name}">
-                                                <TextBlock.ToolTip>
-                                                    <ToolTip>
-                                                        <Image Source="{Binding Data.Image}"
+                                    </i:Interaction.Behaviors>
+                                    <i:Interaction.Triggers>
+                                        <i:EventTrigger EventName="MouseDoubleClick">
+                                            <i:InvokeCommandAction Command="{Binding AddSensorToMap}" CommandParameter="{Binding CurrentSensor}"/>
+                                        </i:EventTrigger>
+                                    </i:Interaction.Triggers>
+                                    <TreeView.ItemTemplate>
+                                        <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}"/>
+                                            </StackPanel>
+                                            <HierarchicalDataTemplate.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock x:Name="txt" Text="{Binding Path=Data.Name}">
+                                                        <TextBlock.ToolTip>
+                                                            <ToolTip>
+                                                                <Image Source="{Binding Data.Image}"
                                                                Width="110" Height="90"/>
-                                                    </ToolTip>
-                                                </TextBlock.ToolTip>
+                                                            </ToolTip>
+                                                        </TextBlock.ToolTip>
                                                 <i:Interaction.Triggers>
                                                     <i:EventTrigger EventName="PreviewMouseLeftButtonDown">
                                                         <i:InvokeCommandAction Command="{Binding ElementName=root,Path=DataContext.DragSensorCommand}" 
                                                                                    CommandParameter="{Binding ElementName=txt}" />
                                                     </i:EventTrigger>
                                                 </i:Interaction.Triggers>
-                                            </TextBlock>
-                                        </DataTemplate>
-                                    </HierarchicalDataTemplate.ItemTemplate>
-                                </HierarchicalDataTemplate>
+                                                    </TextBlock>
+                                                </DataTemplate>
+                                            </HierarchicalDataTemplate.ItemTemplate>
+                                        </HierarchicalDataTemplate>
 
-                            </TreeView.ItemTemplate>
-                        </TreeView>
-                        
-                    </Expander>
-                    <Expander IsExpanded="True"
+                                    </TreeView.ItemTemplate>
+                                </TreeView>
+
+                            </Expander>
+                            <Expander IsExpanded="True"
                               Margin="0,5"
                               Foreground="WhiteSmoke"
                               Background="{StaticResource DarkInfoBrush}">
-                            <Expander.Header>
-                                <TextBlock Text="Устройства" FontSize="16" FontWeight="Medium"/>
-                            </Expander.Header>
-                            <TreeView Name="twDevices" IsEnabled="{Binding IsEditMode,UpdateSourceTrigger=PropertyChanged}"
+                                <Expander.Header>
+                                    <TextBlock Text="Устройства" FontSize="16" FontWeight="Medium"/>
+                                </Expander.Header>
+                                <TreeView Name="twDevices" IsEnabled="{Binding IsEditMode,UpdateSourceTrigger=PropertyChanged}"
               ItemsSource="{Binding ElementName=root, Path=DataContext.Devices.Nodes}">
-                                <i:Interaction.Behaviors>
-                                    <beh:TreeViewBehavior SelectedItem="{Binding CurrentDevice,Mode=OneWayToSource,UpdateSourceTrigger=PropertyChanged}"
+                                    <i:Interaction.Behaviors>
+                                        <beh:TreeViewBehavior SelectedItem="{Binding CurrentDevice,Mode=OneWayToSource,UpdateSourceTrigger=PropertyChanged}"
                               SelectedItemType="Device"/>
-                                </i:Interaction.Behaviors>
-                                <i:Interaction.Triggers>
-                                    <i:EventTrigger EventName="MouseDoubleClick">
-                                        <i:InvokeCommandAction Command="{Binding AddSensorToMap}" CommandParameter="{Binding CurrentDevice}"/>
-                                    </i:EventTrigger>
-                                </i:Interaction.Triggers>
-                                <TreeView.ItemTemplate>
-                                    <HierarchicalDataTemplate ItemsSource="{Binding Children}">
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding Name}"/>
-                                        </StackPanel>
-                                        <HierarchicalDataTemplate.ItemTemplate>
-                                            <DataTemplate>
-                                                <TextBlock x:Name="txt" Text="{Binding Path=Data.Name}">
-                                                    <TextBlock.ToolTip>
-                                                        <ToolTip>
-                                                            <Image Source="{Binding Data.Image}"
+                                    </i:Interaction.Behaviors>
+                                    <i:Interaction.Triggers>
+                                        <i:EventTrigger EventName="MouseDoubleClick">
+                                            <i:InvokeCommandAction Command="{Binding AddSensorToMap}" CommandParameter="{Binding CurrentDevice}"/>
+                                        </i:EventTrigger>
+                                    </i:Interaction.Triggers>
+                                    <TreeView.ItemTemplate>
+                                        <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}"/>
+                                            </StackPanel>
+                                            <HierarchicalDataTemplate.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock x:Name="txt" Text="{Binding Path=Data.Name}">
+                                                        <TextBlock.ToolTip>
+                                                            <ToolTip>
+                                                                <Image Source="{Binding Data.Image}"
                                        Width="110" Height="90"/>
-                                                        </ToolTip>
-                                                    </TextBlock.ToolTip>
+                                                            </ToolTip>
+                                                        </TextBlock.ToolTip>
                         <i:Interaction.Triggers>
                             <i:EventTrigger EventName="PreviewMouseLeftButtonDown">
                                 <i:InvokeCommandAction Command="{Binding ElementName=root,Path=DataContext.DragDeviceCommand}" 
                                                            CommandParameter="{Binding ElementName=txt}" />
                             </i:EventTrigger>
                         </i:Interaction.Triggers>
-                                                </TextBlock>
-                                            </DataTemplate>
-                                        </HierarchicalDataTemplate.ItemTemplate>
-                                    </HierarchicalDataTemplate>
+                                                    </TextBlock>
+                                                </DataTemplate>
+                                            </HierarchicalDataTemplate.ItemTemplate>
+                                        </HierarchicalDataTemplate>
 
-                                </TreeView.ItemTemplate>
-                            </TreeView>
-                        </Expander>
-                </StackPanel>
-                </ScrollViewer>
-            </Border>
-            <Grid x:Name="mapScheme" Grid.Column="1" Grid.Row="1" Background="LightGray" ClipToBounds="True">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="auto"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="auto"/>
-                </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0"
+                                    </TreeView.ItemTemplate>
+                                </TreeView>
+                            </Expander>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+                <Grid x:Name="mapScheme" Grid.Column="1" Grid.Row="1" Background="LightGray" ClipToBounds="True">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0"
                             Margin="10,2"
                             Visibility="{Binding IsEditMode,Converter={StaticResource Boolean2VisibilityConverter}}"
                             Orientation="Horizontal" VerticalAlignment="Center">
-                    <hc:ButtonGroup>
-                        <Button ToolTip="Копировать" Padding="2"
+                        <hc:ButtonGroup>
+                            <Button ToolTip="Копировать" Padding="2"
                                 Width="30" 
                                 Command="{Binding ElementName=ccSensorMap,Path=CopySensorsCommand}">
-                            <Button.Content>
-                                <Image Source="{StaticResource CopyImage}"/>
-                            </Button.Content>
-                        </Button>
-                        <Button ToolTip="Вставить" Width="30"
+                                <Button.Content>
+                                    <Image Source="{StaticResource CopyImage}"/>
+                                </Button.Content>
+                            </Button>
+                            <Button ToolTip="Вставить" Width="30"
                                 Padding="2"
                                 Command="{Binding ElementName=ccSensorMap,Path=PasteSensorsCommand}">
-                            <Image Source="{StaticResource PasteImage}"/>
-                        </Button>
-                        <Button ToolTip="Вырезать" Width="30"
+                                <Image Source="{StaticResource PasteImage}"/>
+                            </Button>
+                            <Button ToolTip="Вырезать" Width="30"
                                 Padding="2"
                                 Command="{Binding ElementName=ccSensorMap,Path=CutSensorsCommand}">
-                            <Button.Content>
-                                <Image Source="{StaticResource CutImage}"/>
-                            </Button.Content>
-                        </Button>
-                    </hc:ButtonGroup>
-                </StackPanel>
-                <StackPanel Grid.Row="2" VerticalAlignment="Top"
+                                <Button.Content>
+                                    <Image Source="{StaticResource CutImage}"/>
+                                </Button.Content>
+                            </Button>
+                        </hc:ButtonGroup>
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" VerticalAlignment="Top"
                             Orientation="Horizontal" Margin="10,0"
                             Height="30">
-                    <StackPanel Orientation="Horizontal" Margin="0,-7,15,0">
-                        <Image Source="{StaticResource MouseRightWithArrowsImage}" Height="30" Width="30" />
-                        <TextBlock Text="Перемещение" Style="{StaticResource TextBlockDefaultBold}"
+                        <StackPanel Orientation="Horizontal" Margin="0,-7,15,0">
+                            <Image Source="{StaticResource MouseRightWithArrowsImage}" Height="30" Width="30" />
+                            <TextBlock Text="Перемещение" Style="{StaticResource TextBlockDefaultBold}"
                                    FontSize="13"
                                    VerticalAlignment="Center"/>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,-3,15,2">
-                        <Image Source="{StaticResource MouseScrollImage}" Height="25"/>
-                        <TextBlock Text="Масштабирование" Style="{StaticResource TextBlockDefaultBold}"
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,-3,15,2">
+                            <Image Source="{StaticResource MouseScrollImage}" Height="25"/>
+                            <TextBlock Text="Масштабирование" Style="{StaticResource TextBlockDefaultBold}"
                                    FontSize="13" VerticalAlignment="Center"/>
-                    </StackPanel>
-                    
-                    <StackPanel Orientation="Horizontal" Margin="0,-9,15,0">
-                        <Image Source="{StaticResource MouseRightClickImage}" Height="30" Width="30"/>
-                        <TextBlock Text="Контекстное меню" Style="{StaticResource TextBlockDefaultBold}"
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,-9,15,0">
+                            <Image Source="{StaticResource MouseRightClickImage}" Height="30" Width="30"/>
+                            <TextBlock Text="Контекстное меню" Style="{StaticResource TextBlockDefaultBold}"
                                    FontSize="13" VerticalAlignment="Center"/>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,-7,15,0" Visibility="{Binding IsEditMode,Converter={StaticResource Bool2VisOrHidden}}">
-                        <Image Source="{StaticResource MouseLeftWithArrowsImage}" Height="30" Width="30"/>
-                        <TextBlock Text="Выбрать несколько объектов" Style="{StaticResource TextBlockDefaultBold}"
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,-7,15,0" Visibility="{Binding IsEditMode,Converter={StaticResource Bool2VisOrHidden}}">
+                            <Image Source="{StaticResource MouseLeftWithArrowsImage}" Height="30" Width="30"/>
+                            <TextBlock Text="Выбрать несколько объектов" Style="{StaticResource TextBlockDefaultBold}"
                                    FontSize="13" VerticalAlignment="Center"/>
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
-                <Border BorderThickness="1" BorderBrush="WhiteSmoke" Margin="10,0,10,10" ClipToBounds="True"
+                    <Border BorderThickness="1" BorderBrush="WhiteSmoke" Margin="10,0,10,10" ClipToBounds="True"
                         Grid.Row="1">
-                    <myCC:SensorDragDrop x:Name="ccSensorMap" ImageSource="{Binding CurrentMech.Image}"
+                        <myCC:SensorDragDrop x:Name="ccSensorMap" ImageSource="{Binding CurrentMech.Image}"
                                          AddSensorsCommand ="{Binding AddSensorToMap}"
                                          RemoveSensorEvent="{Binding DeleteSensorCommand}"
                                          SelectedMapObject="{Binding SelectedMapObject,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                                          IsEditMode="{Binding IsEditMode}"
                                          TransformSensorsCommand="{Binding TransformSensorCommand}"
                                          ItemsSource="{Binding CurrentMech.MapObjects}"/>
-                    
-                </Border>
-                
+
+                    </Border>
+
+                </Grid>
             </Grid>
-    </Grid>
+        </Border>
     </hc:TransitioningContentControl>
 </UserControl>

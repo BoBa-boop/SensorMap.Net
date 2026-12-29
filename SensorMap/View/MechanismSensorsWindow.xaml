@@ -75,9 +75,9 @@
                                                 Header="Адрес">
                                 <DataGridTextColumn.Binding>
                                     <Binding Path="Address" UpdateSourceTrigger="LostFocus">
-                                        <Binding.ValidationRules>
+                                        <!--<Binding.ValidationRules>
                                             <valid:InputDigitOnly/>
-                                        </Binding.ValidationRules>
+                                        </Binding.ValidationRules>-->
                                     </Binding>
                                 </DataGridTextColumn.Binding>
                                 <DataGridTextColumn.EditingElementStyle>
@@ -146,9 +146,9 @@ IsReadOnly="{Binding IsEditMode,Converter={StaticResource Boolean2BooleanReConve
                                                 Header="Адрес">
                                 <DataGridTextColumn.Binding>
                                     <Binding Path="Address" UpdateSourceTrigger="LostFocus">
-                                        <Binding.ValidationRules>
+                                        <!--<Binding.ValidationRules>
                                             <valid:InputDigitOnly/>
-                                        </Binding.ValidationRules>
+                                        </Binding.ValidationRules>-->
                                     </Binding>
                                 </DataGridTextColumn.Binding>
                                 <DataGridTextColumn.EditingElementStyle>

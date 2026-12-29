@@ -8,6 +8,7 @@
     xmlns:cnv="clr-namespace:SensorMap.Converters"
     xmlns:calc="clr-namespace:CalcBinding;assembly=CalcBinding"
     xmlns:local="clr-namespace:SensorMap"
+   xmlns:signal="clr-namespace:SensorMap.Model"
     xmlns:valid="clr-namespace:SensorMap.Model.Validation">
 
     <ResourceDictionary.MergedDictionaries>
@@ -75,7 +76,7 @@
                                     </TextBlock.Style>
                                 </TextBlock>
                             </Viewbox>
-                            
+
                             <Canvas>
                                 <myCC:TransformControl x:Name="PART_Transform"
                            Visibility="Collapsed"
@@ -162,11 +163,11 @@
                         
                     </Canvas>
                     <ControlTemplate.Triggers>
-                        <DataTrigger Binding="{Binding SensorData.Indication, RelativeSource={RelativeSource TemplatedParent}}" Value="On">
-                            <Setter TargetName="PART_Sensor" Property="Background" Value="#E53935"/>
+                        <DataTrigger Binding="{Binding SensorData.Indication, RelativeSource={RelativeSource Self}}" Value="On">
+                            <Setter TargetName="PART_Sensor" Property="Border.Background" Value="#E53935"/>
                         </DataTrigger>
-                        <DataTrigger Binding="{Binding SensorData.Indication, RelativeSource={RelativeSource TemplatedParent}}" Value="Off">
-                            <Setter TargetName="PART_Sensor" Property="Background" Value="#9E9E9E"/>
+                        <DataTrigger Binding="{Binding SensorData.Indication, RelativeSource={RelativeSource Self}}" Value="Off">
+                            <Setter TargetName="PART_Sensor" Property="Border.Background" Value="#9E9E9E"/>
                         </DataTrigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
@@ -304,8 +305,33 @@
                                                        TransformCommand="{Binding TransformCommand,
                                     RelativeSource={RelativeSource TemplatedParent}}"/>
                             </Canvas>
+                            
                         </Grid>
-                        
+                        <TextBlock x:Name="PART_Address"
+           TextAlignment="Left"
+           Canvas.Left="5"
+           Canvas.Top="0"
+           Text="{Binding DeviceData.Address,
+    UpdateSourceTrigger=PropertyChanged,RelativeSource={RelativeSource TemplatedParent}}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Height" Value="15"/>
+                                    <Setter Property="Visibility" Value="{Binding IsHideAddresses,
+                RelativeSource={RelativeSource Mode=FindAncestor,
+                AncestorType={x:Type myCC:SensorDragDrop}},
+                Converter={StaticResource Bool2ReVisOrHidden}}"/>
+                                    <Setter Property="Background" Value="WhiteSmoke"/>
+                                    <Setter Property="Width" Value="40"/>
+                                    <Setter Property="FontFamily" Value="Arial"/>
+                                    <Setter Property="FontSize" Value="11"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ElementName=PART_Address, Path=Text}" Value="">
+                                            <Setter Property="TextBlock.Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </Canvas>
                     <ControlTemplate.Triggers>
                         <DataTrigger Binding="{Binding DeviceData.Indication, RelativeSource={RelativeSource TemplatedParent}}" Value="On">
@@ -354,6 +380,7 @@
                                 <Condition Property="IsMultiSelection" Value="False"/>
                             </MultiTrigger.Conditions>
                             <Setter TargetName="PART_Transform" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="PART_Address" Property="Background" Value="{StaticResource InfoBrush}"/>
                         </MultiTrigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
@@ -362,6 +389,7 @@
                             </MultiTrigger.Conditions>
                             <Setter TargetName="PART_Transform" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="PART_Device" Property="Border.BorderBrush" Value="{StaticResource AccentBrush}"/>
+                            
                         </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

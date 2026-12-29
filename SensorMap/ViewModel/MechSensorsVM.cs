@@ -1,26 +1,16 @@
 ﻿using CommunityToolkit.Mvvm.Input;
 using DynamicData;
-using DynamicData.Binding;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.IdentityModel.Tokens;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 using SensorMap.Behaviors;
-using SensorMap.CustomControls;
 using SensorMap.Interfaces;
 using SensorMap.Model;
-using SensorMap.Services;
-using System;
-using System.Collections.Generic;
+using SensorMap.PLC.Addressing;
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.Linq;
 using System.Reactive.Linq;
-using System.Reactive.Subjects;
-using System.Text;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
-using System.Windows.Controls;
 using System.Windows.Input;
 using static System.Net.Mime.MediaTypeNames;
 
@@ -114,42 +104,21 @@ namespace SensorMap.ViewModel
             DoCurrentAddress = new RelayCommand(() =>
             {
                 if (Sensors.Count <= 0) return;
-                CultureInfo cultureInfo = CultureInfo.CurrentCulture;
-                char separator = cultureInfo.NumberFormat.NumberDecimalSeparator[0];
-                var pattern = $@"^\d+\{separator}\d+$";
                 foreach (var sensor in Sensors)
                 {
-                    if (!Regex.IsMatch(sensor.Address, pattern))
-                    {
-                        // 1. Оставляем только цифры и разделители (точка/запятая)
-                        string cleaned = Regex.Replace(sensor.Address, @"[^\d.,]", "");
-
-                        // 2. Нормализуем разделитель: запятую меняем на точку
-                        cleaned = cleaned.Replace(',', '.');
-
-                        
-                        // 4. Если получилось что-то валидное — приводим к формату y.x
-                        if (Regex.IsMatch(cleaned, @"^\d+\.\d+$"))
-                        {
-                            sensor.Address = cleaned;
-                        }
-                        else if (Regex.IsMatch(cleaned, @"^\d+$"))
-                        {
-                            // только целая часть — добавляем ".0" (или оставляем как есть, по вашему требованию)
-                            sensor.Address = cleaned + ".0";
-                        }
-                        else if (Regex.IsMatch(cleaned, @"^\.\d+$"))
-                        {
-                            // только дробная часть — добавляем "0" в начало
-                            sensor.Address = "0" + cleaned;
-                        }
-                        if (Regex.IsMatch(sensor.Address, pattern))
-                        {
-                            sensor.IsModified = true;
-                        }
-                    }
+                    if (SignalAddressParser.TryParse(sensor.Address, MemoryArea.Input, out var address, out var error))
+                        sensor.Address = address.ToString();
                 }
-                if (Sensors.Where(x => x.IsModified).Any()) HasChanges=true;
+
+                if (Devices.Count <= 0) return;
+                foreach (var device in Devices)
+                {
+                    if (SignalAddressParser.TryParse(device.Address, MemoryArea.Input, out var address, out var error))
+                        device.Address = address.ToString();
+                }
+                if (Sensors.Where(x => x.IsModified).Any()||Devices.Where(x=>x.IsModified).Any()) 
+                    HasChanges=true;
+
             }, ()=> { return Sensors.Count > 0; });
             this.WhenAnyValue(x => x.SelectedMapObject)
             .Select(obj =>

@@ -406,7 +406,7 @@
                         </DataGrid.GroupStyle>
                         <DataGrid.Resources>
                             <CollectionViewSource x:Key="SectorsSource" Source="{Binding Sectors}"/>
-                            <CollectionViewSource x:Key="DevicesSource" Source="{Binding Devices}"/>
+                            <CollectionViewSource x:Key="DevicesSource" Source="{Binding PLC_Devices}"/>
                         </DataGrid.Resources>
                         <DataGrid.RowValidationRules>
                     <valid:ValidationRuleMechanism ValidationStep="UpdatedValue"/>

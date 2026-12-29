@@ -72,6 +72,7 @@ namespace SensorMap.ViewModel
         private DeviceType _selDevType;
         private readonly Dictionary<DeviceType, IDisposable> _plcWatchers = new();
         private INotifyCollectionChanged? _watchedDeviceTypes;
+        private ObservableCollection<Device> _plcDev;
 
         private UndoRedoStack CurrentStack
         {
@@ -91,6 +92,7 @@ namespace SensorMap.ViewModel
         [Reactive] public ObservableCollection<Mechanism> Mechanisms { get => mechanisms; set => this.RaiseAndSetIfChanged(ref mechanisms, value); }
         [Reactive] public ObservableCollection<Sensor> Sensors { get => sensors; set => this.RaiseAndSetIfChanged(ref sensors, value); }
         [Reactive] public ObservableCollection<Device> Devices { get => devices; set => this.RaiseAndSetIfChanged(ref devices, value); }
+        [Reactive] public ObservableCollection<Device> PLC_Devices { get => _plcDev; set => this.RaiseAndSetIfChanged(ref _plcDev, value); }
         [Reactive] public ObservableCollection<SensorType> SensorTypes 
         { 
             get => sensorTypes; 
@@ -710,7 +712,19 @@ namespace SensorMap.ViewModel
                 _loadInProgress = false;
             }
         }
-
+        private async Task LoadPLCDevices()
+        {
+            var plc = await Task.Run(async () => 
+            {
+                using var dbContext = _appDbContextFactory.CreateDbContext();
+                return await dbContext.Devices
+                             .AsNoTracking()
+                             .Where(d => d.DeviceType != null && d.DeviceType.IsPLC)
+                             .OrderBy(d => d.Name)
+                             .ToListAsync();
+            });
+            PLC_Devices = new(plc);
+        }
         private async Task LoadTabAsync(int index)
         {
             try
@@ -723,7 +737,7 @@ namespace SensorMap.ViewModel
                         IsExpanded = true;
                         break;
                     case 1:
-                        
+                        await LoadPLCDevices();
                         await LoadSecondAsync();
                         SubscribeToCurrentStack();
                         IsExpanded = true;  
@@ -797,7 +811,8 @@ namespace SensorMap.ViewModel
                 return await dbContext.Mechanisms.AsNoTracking()
                     .Include(x => x.Files)
                     .Include(x => x.Sector)
-                    .Include(x => x.Device).ThenInclude(d => d.DeviceType)
+                    .Include(x => x.Device)
+                    .ThenInclude(d => d.DeviceType)
                     .AsSplitQuery()
                     .ToListAsync();
             });

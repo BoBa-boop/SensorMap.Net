@@ -23,6 +23,7 @@ namespace SensorMap.CustomControls
     [TemplatePart(Name = "PART_Canvas", Type = typeof(Canvas))]
     [TemplatePart(Name = "PART_Device", Type = typeof(Border))]
     [TemplatePart(Name = "PART_RotateHandle", Type = typeof(Border))]
+    [TemplatePart(Name = "PART_Address", Type = typeof(TextBlock))]
     public class CustomDevice : Control, ICloneable, IMapElement
     {
         static readonly Cursor RotateCur = new Cursor(Application.GetResourceStream(new Uri("pack://application:,,,/Resources/cursors/rotate.cur")).Stream);
@@ -200,6 +201,12 @@ namespace SensorMap.CustomControls
         private bool _isRotating;
         private FrameworkElement? _rotateHandle;
         Rect Map;
+        #region Address
+        private TextBlock? _textBlock;
+        private enum AddressPlacement { Right, Left, Bottom, Top, Center }
+        private AddressPlacement _addressPlacement = AddressPlacement.Right;
+        Rect addressRect;
+        #endregion
         private Image? _image;
         private bool IsMoving;
         private bool IsContextOpen;
@@ -228,6 +235,10 @@ namespace SensorMap.CustomControls
             if (_canvas == null) return;
             this.MouseDown += OnMouseDown;
             if (IsEditMode) AttachEditHandlers();
+
+            System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(
+                System.Windows.Threading.DispatcherPriority.Loaded,
+                new Action(() => UpdateAddressPosition()));
         }
 
         private void AttachEditHandlers()
@@ -263,6 +274,7 @@ namespace SensorMap.CustomControls
             _canvas = _transformService.GetParentCanvas(this);
             _rotateHandle = GetTemplateChild("PART_RotateHandle") as FrameworkElement;
             _image = _canvas.Children.OfType<Image>().First();
+            _textBlock = (TextBlock)GetTemplateChild("PART_Address");
             Subscribe();
             this.Unloaded += (_, _) => Unsubscribe();
         }
@@ -306,6 +318,234 @@ namespace SensorMap.CustomControls
                     new MapObject[] { DeviceData }, new IMapElement[] { this }, p => p);
                 if (TransformCommand?.CanExecute(command) == true)
                     TransformCommand.Execute(command);
+            }
+        }
+        #endregion
+        #region Address
+        private void ChangeAddressPosition()
+        {
+            if (!IsTransformed && !IsMoving) return;
+
+            ResolveAddressPlacement();
+            ApplyAddressPlacement();
+        }
+
+        public void UpdateAddressPosition()
+        {
+            ResolveAddressPlacement();
+            ApplyAddressPlacement();
+        }
+
+        private void ResolveAddressPlacement()
+        {
+            if (_textBlock == null || _canvas == null) return;
+
+            double sensorCanvasX = Canvas.GetLeft(this);
+            double sensorCanvasY = Canvas.GetTop(this);
+            double addrW = _textBlock.ActualWidth > 0 ? _textBlock.ActualWidth : 40;
+            double addrH = _textBlock.ActualHeight > 0 ? _textBlock.ActualHeight : 15;
+
+            var candidates = new (AddressPlacement placement, Rect addrRect)[]
+            {
+                (AddressPlacement.Right, new Rect(
+                    sensorCanvasX + CustomBounds.Width + 5,
+                    sensorCanvasY + (CustomBounds.Height - addrH) / 2,
+                    addrW, addrH)),
+                (AddressPlacement.Left, new Rect(
+                    sensorCanvasX - addrW - 5,
+                    sensorCanvasY + (CustomBounds.Height - addrH) / 2,
+                    addrW, addrH)),
+                (AddressPlacement.Bottom, new Rect(
+                    sensorCanvasX + (CustomBounds.Width - addrW) / 2,
+                    sensorCanvasY + CustomBounds.Height + 2,
+                    addrW, addrH)),
+                (AddressPlacement.Top, new Rect(
+                    sensorCanvasX + (CustomBounds.Width - addrW) / 2,
+                    sensorCanvasY - addrH - 2,
+                    addrW, addrH)),
+                (AddressPlacement.Center, new Rect(
+                    sensorCanvasX + (CustomBounds.Width - addrW) / 2,
+                    sensorCanvasY + (CustomBounds.Height - addrH) / 2,
+                    addrW, addrH))
+            };
+
+            Rect searchArea = Rect.Union(addressRect, CustomBounds);
+            searchArea.Inflate(20, 20);
+            addressRect = candidates.Where(pos => pos.placement == _addressPlacement).Select(pos => pos.addrRect).First();
+            var devicesInSearchArea = _canvas.Children.OfType<CustomDevice>()
+                .Where(s => s != this)
+                .Select(s =>
+                {
+
+                    var rectToCheck = s._textBlock?.Visibility != Visibility.Collapsed
+                        ? Rect.Union(s.GetAddressRectOnCanvas(), s.CustomBounds)
+                        : s.CustomBounds;
+
+                    return new { Device = s, CheckRect = rectToCheck };
+                })
+    .Where(x => x.CheckRect.IntersectsWith(searchArea))
+    .Select(x => x.CheckRect).ToList();
+
+            var nearestDevice = devicesInSearchArea
+                .Where(s => addressRect.IntersectsWith(s)).FirstOrDefault();
+
+
+            bool HasCollision(Rect addrRect)
+            {
+                foreach (var nearDevices in devicesInSearchArea)
+                {
+
+                    if (addrRect.IntersectsWith(nearDevices))
+                        return true;
+                }
+                return false;
+            }
+
+            if (_addressPlacement == AddressPlacement.Center)
+            {
+                if (!HasCollision(candidates[0].addrRect))
+                {
+                    _addressPlacement = AddressPlacement.Right;
+                    return;
+                }
+            }
+            else
+            {
+                var current = candidates.FirstOrDefault(c => c.placement == _addressPlacement);
+                if (!HasCollision(current.addrRect))
+                    return;
+            }
+            if (!devicesInSearchArea.Any() || nearestDevice.Width == 0) return;
+            foreach (var (placement, addrRect) in candidates)
+            {
+                if (!HasCollision(addrRect))
+                {
+                    _addressPlacement = placement;
+                    return;
+                }
+            }
+
+            _addressPlacement = AddressPlacement.Center;
+        }
+        private void ApplyAddressPlacement()
+        {
+            if (_textBlock == null) return;
+
+            double addrW = _textBlock.ActualWidth > 0 ? _textBlock.ActualWidth : 40;
+            double addrH = _textBlock.ActualHeight > 0 ? _textBlock.ActualHeight : 15;
+            double sensorW = CustomBounds.Width;
+            double sensorH = CustomBounds.Height;
+
+            switch (_addressPlacement)
+            {
+                case AddressPlacement.Right:
+                    Canvas.SetLeft(_textBlock, sensorW + 5);
+                    Canvas.SetTop(_textBlock, (sensorH - addrH) / 2);
+                    _textBlock.Opacity = 1;
+                    break;
+                case AddressPlacement.Left:
+                    Canvas.SetLeft(_textBlock, -addrW - 5);
+                    Canvas.SetTop(_textBlock, (sensorH - addrH) / 2);
+                    _textBlock.Opacity = 1;
+                    break;
+                case AddressPlacement.Bottom:
+                    Canvas.SetLeft(_textBlock, (sensorW - addrW) / 2);
+                    Canvas.SetTop(_textBlock, sensorH + 2);
+                    _textBlock.Opacity = 1;
+                    break;
+                case AddressPlacement.Top:
+                    Canvas.SetLeft(_textBlock, (sensorW - addrW) / 2);
+                    Canvas.SetTop(_textBlock, -addrH - 2);
+                    _textBlock.Opacity = 1;
+                    break;
+                case AddressPlacement.Center:
+                    Canvas.SetLeft(_textBlock, (sensorW - addrW) / 2);
+                    Canvas.SetTop(_textBlock, (sensorH - addrH) / 2);
+                    _textBlock.Opacity = 0.7;
+                    break;
+            }
+            addressRect = new Rect(Canvas.GetLeft(_textBlock) + CustomBounds.X, Canvas.GetTop(_textBlock) + CustomBounds.Y, _textBlock.Width, _textBlock.Height);
+            ControlOutOfRangeImage();
+        }
+
+        private Rect GetAddressRectOnCanvas()
+        {
+            if (_textBlock == null) return Rect.Empty;
+
+            double sensorCanvasX = Canvas.GetLeft(this);
+            double sensorCanvasY = Canvas.GetTop(this);
+            double addrLocalX = Canvas.GetLeft(_textBlock);
+            double addrLocalY = Canvas.GetTop(_textBlock);
+
+            return new Rect(
+                sensorCanvasX + addrLocalX,
+                sensorCanvasY + addrLocalY,
+                _textBlock.ActualWidth > 0 ? _textBlock.ActualWidth : 40,
+                _textBlock.ActualHeight > 0 ? _textBlock.ActualHeight : 15
+            );
+        }
+
+        private void ControlOutOfRangeImage()
+        {
+            if (_textBlock == null) return;
+            if (Map.Width == 0) return;
+
+            double sensorCanvasX = Canvas.GetLeft(this);
+            double sensorCanvasY = Canvas.GetTop(this);
+            double addrLocalX = Canvas.GetLeft(_textBlock);
+            double addrLocalY = Canvas.GetTop(_textBlock);
+            double addrW = _textBlock.ActualWidth > 0 ? _textBlock.ActualWidth : 40;
+            double addrH = _textBlock.ActualHeight > 0 ? _textBlock.ActualHeight : 15;
+
+            double addrAbsX = sensorCanvasX + addrLocalX;
+            double addrAbsY = sensorCanvasY + addrLocalY;
+
+            bool moved = false;
+            if (addrAbsX < 2)
+            {
+                _addressPlacement = AddressPlacement.Right;
+                moved = true;
+            }
+            else if (addrAbsX + addrW > Map.Width)
+            {
+                _addressPlacement = AddressPlacement.Left;
+                moved = true;
+            }
+
+            if (addrAbsY < 2)
+            {
+                _addressPlacement = AddressPlacement.Bottom;
+                moved = true;
+            }
+            else if (addrAbsY + addrH > Map.Height)
+            {
+                _addressPlacement = AddressPlacement.Top;
+                moved = true;
+            }
+
+            if (moved)
+            {
+                double sensorW = CustomBounds.Width;
+                double sensorH = CustomBounds.Height;
+                switch (_addressPlacement)
+                {
+                    case AddressPlacement.Right:
+                        Canvas.SetLeft(_textBlock, sensorW + 5);
+                        Canvas.SetTop(_textBlock, (sensorH - addrH) / 2);
+                        break;
+                    case AddressPlacement.Left:
+                        Canvas.SetLeft(_textBlock, -addrW - 5);
+                        Canvas.SetTop(_textBlock, (sensorH - addrH) / 2);
+                        break;
+                    case AddressPlacement.Bottom:
+                        Canvas.SetLeft(_textBlock, (sensorW - addrW) / 2);
+                        Canvas.SetTop(_textBlock, sensorH + 2);
+                        break;
+                    case AddressPlacement.Top:
+                        Canvas.SetLeft(_textBlock, (sensorW - addrW) / 2);
+                        Canvas.SetTop(_textBlock, -addrH - 2);
+                        break;
+                }
             }
         }
         #endregion
@@ -397,12 +637,12 @@ namespace SensorMap.CustomControls
                         if (_image != null && 
                             GeometryHelper.FitsInImage(new Rect(new_x,new_y, new_width,new_height),item.Angle,_image.ActualWidth,_image.ActualHeight))
                         {
-                            
-                                Canvas.SetLeft(item, new_x);
-                                Canvas.SetTop(item, new_y);
+                            Canvas.SetLeft(item, new_x);
+                            Canvas.SetTop(item, new_y);
 
-                                item.CustomBounds = new Rect(new_x, new_y, new_width, new_height);
-                                LastPoint = point;
+                            item.CustomBounds = new Rect(new_x, new_y, new_width, new_height);
+                            ChangeAddressPosition();
+                            LastPoint = point;
                         }
                     }
                 }

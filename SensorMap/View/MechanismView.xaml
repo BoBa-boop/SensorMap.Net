@@ -147,7 +147,7 @@
                                 IsEnabled="{Binding IsPlcIdle}">
                         <TextBlock Text="{Binding PollIntervalMs, StringFormat='Скорость опроса: {0} мс'}"
                                    HorizontalAlignment="Center"/>
-                        <Slider Minimum="350" Maximum="1500" Margin="12,0"
+                        <Slider Minimum="50" Maximum="1500" Margin="12,0"
                                 Value="{Binding PollIntervalMs, Mode=TwoWay}"
                                 TickFrequency="50" IsSnapToTickEnabled="True" TickPlacement="BottomRight"
                                 AutoToolTipPlacement="TopLeft" AutoToolTipPrecision="0"/>

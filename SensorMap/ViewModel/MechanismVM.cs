@@ -383,8 +383,8 @@ namespace SensorMap.ViewModel
 
             #region PLC_Connection
             var plcState = _plc.WhenAnyValue(x => x.State);
-            var isIdle = plcState.Select(s => s is PlcLinkState.Disconnected or PlcLinkState.Error);
-            var isLinked = plcState.Select(s => s is PlcLinkState.Connected or PlcLinkState.Connecting);
+            var isIdle = plcState.Select(s => s is PlcLinkState.Disconnected);
+            var isLinked = plcState.Select(s => s is PlcLinkState.Connected or PlcLinkState.Connecting or PlcLinkState.Error);
 
             ConnectCommand = ReactiveCommand.CreateFromTask(ConnectToPlcAsync,
                 isIdle.CombineLatest(this.WhenAnyValue(x => x.CurrentMech), (idle, mech) => idle && mech != null));

@@ -77,23 +77,31 @@
                                     </Button.Content>
                                 </Button>
                             </hc:Badge>
-                            <Button Content="Участки" Margin="5,0" Command="{Binding NavigateToSectors}"/>
+                            
                         </hc:SimpleStackPanel>
                     </hc:SimpleStackPanel>
-                    <CheckBox x:Name="chBox" IsChecked="{Binding ElementName=ccSensorMap, Path=IsHideAddresses,UpdateSourceTrigger=PropertyChanged}"
-                          Margin="5,5" VerticalAlignment="Top">
-                        <CheckBox.Style>
-                            <Style TargetType="CheckBox" BasedOn="{StaticResource CheckBoxBaseStyle}">
-                                <Setter Property="Visibility" Value="Visible"/>
-                                <Setter Property="Content" Value="Скрыть адреса датчиков"/>
+                    <ToggleButton 
+                                  VerticalAlignment="Top"
+                                  Padding="3"
+                                  IsChecked="{Binding ElementName=ccSensorMap, Path=IsHideAddresses}"
+                                    hc:IconElement.Geometry="{StaticResource EyeCloseGeometry}"
+                                    hc:IconSwitchElement.GeometrySelected="{StaticResource EyeOpenGeometry}"
+                        ToolTip="Отображение адреса">
+                        <ToggleButton.Style>
+                            <Style TargetType="ToggleButton" BasedOn="{StaticResource ToggleButtonIcon}">
+                                
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding ElementName=ccSensorMap,Path=ItemsSource.Count}" Value="0">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Setter Property="IsEnabled" Value="False"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding CurrentMech}" Value="{x:Null}">
+                                        <Setter Property="IsEnabled" Value="False"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </CheckBox.Style>
-                    </CheckBox>
+                        </ToggleButton.Style>
+                    </ToggleButton>
+                    
                     <Button ToolTip="Показать список датчиков" Padding="2"
                             VerticalAlignment="Top"
                         Command="{Binding ShowSensorMechanism}" CommandParameter="{Binding CurrentMech}">
@@ -141,6 +149,15 @@
             Command="{Binding ConnectCommand}"/>
                         <Button Style="{StaticResource ButtonPrimary}" Content="Отключиться"
             Command="{Binding DisconnectCommand}"/>
+                        <hc:ButtonGroup.Style>
+                            <Style TargetType="hc:ButtonGroup" BasedOn="{StaticResource ButtonGroupBaseStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsEditMode}" Value="False">
+                                        <Setter Property="IsEnabled" Value="False"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </hc:ButtonGroup.Style>
                     </hc:ButtonGroup>
 
                     <StackPanel Margin="10,0,5,0" VerticalAlignment="Top" Width="260"
@@ -161,9 +178,18 @@
                                 <ColumnDefinition Width="250*"/>
                             </Grid.ColumnDefinitions>
                         </Grid>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsEditMode}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
                     </StackPanel>
 
-                    <TextBlock Text="{Binding PlcStatusText}" VerticalAlignment="Center" Margin="10,0"/>
+                    <TextBlock Text="{Binding PlcStatusText}" TextWrapping="Wrap" Width="400" VerticalAlignment="Top" Margin="10,0"/>
                 </hc:SimpleStackPanel>
                 <Border Grid.Row="1"  Background="{StaticResource BorderBrush}"
                         VerticalAlignment="Top">

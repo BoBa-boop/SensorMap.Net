@@ -25,6 +25,8 @@ namespace SensorMap.Services
     /// </summary>
     public sealed class PlcConnectionService : ReactiveObject, IAsyncDisposable
     {
+        private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
+
         private readonly SemaphoreSlim _gate = new(1, 1);
         private readonly Subject<IReadOnlyList<SignalValue>> _values = new();
         // Контекст UI-потока: сервис создаётся в конструкторе ViewModel, то есть в UI-потоке
@@ -36,6 +38,7 @@ namespace SensorMap.Services
         private IDisposable? _valuesSub;
         private PlcLinkState _state;
         private string? _lastError;
+        private string? lastLoggedError;
 
         public PlcLinkState State
         {
@@ -91,6 +94,12 @@ namespace SensorMap.Services
                         _ => PlcLinkState.Connecting
                     };
                     LastError = _session?.LastError;
+                    if(s == ConnectionState.Faulted && LastError != lastLoggedError)
+                    {
+                        lastLoggedError = LastError;
+                        Logger.Error(_session?.LastException, $"Ошибка связи с ПЛК {settings.Host}:{LastError}");
+                    }
+                    if (s == ConnectionState.Connected) lastLoggedError = null;
                 });
 
                 _poller = new SignalPoller(_session, interval);

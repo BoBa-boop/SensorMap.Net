@@ -40,6 +40,7 @@ namespace SensorMap.PLC.Pooling
         private DateTimeOffset _nextAttempt = DateTimeOffset.MinValue;
         private bool _disposed;
         private string? lastError;
+        private string? lastException;
 
         /// <param name="driverFactory">Создаёт новый драйвер; вызывается при каждом (пере)подключении.</param>
         /// <param name="settings">Параметры подключения.</param>
@@ -53,7 +54,9 @@ namespace SensorMap.PLC.Pooling
             _backoff = backoff is { Length: > 0 } ? backoff : DefaultBackoff;
             _time = timeProvider ?? TimeProvider.System;
         }
-        /// <summary>Текущее состояние соединения.</summary>
+        /// <summary>Текущее исключение.</summary>
+        public string? LastException { get => lastException; set => lastException = value; }
+        /// <summary>Текущее ошибка.</summary>
         public string? LastError { get => lastError; set => lastError = value; }
         /// <summary>Текущее состояние соединения.</summary>
         public ConnectionState State => _state.Value;
@@ -84,6 +87,7 @@ namespace SensorMap.PLC.Pooling
                     var values = await _driver!.ReadAsync(addresses, cts.Token).ConfigureAwait(false);
                     _failures = 0;
                     lastError = null;
+                    lastException = null;
                     return values;
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -94,7 +98,8 @@ namespace SensorMap.PLC.Pooling
                 {
                     await DropConnectionAsync().ConfigureAwait(false);
                     RegisterFailure();
-                    lastError = ex.Message;
+                    lastError = ConnectionErrorFormatter.Describe(ex,_settings.Host);
+                    lastException = ex.Message;
                     return NoConnection(addresses);
                 }
             }
@@ -117,6 +122,7 @@ namespace SensorMap.PLC.Pooling
                 _failures = 0;
                 _state.OnNext(ConnectionState.Connected);
                 lastError = null;
+                lastException = null;
                 return true;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -129,7 +135,8 @@ namespace SensorMap.PLC.Pooling
             {
                 await driver.DisposeAsync().ConfigureAwait(false);
                 RegisterFailure();
-                lastError = ex.Message;
+                lastError = ConnectionErrorFormatter.Describe(ex, _settings.Host);
+                lastException = ex.Message;
                 return false;
             }
         }

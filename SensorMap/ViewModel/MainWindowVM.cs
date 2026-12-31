@@ -54,28 +54,10 @@ namespace SensorMap.ViewModel
             NavigateToMechanisms = new RelayCommand(() => Navigation.NavigateTo<MechanismVM>());
             NavigateToDevices = new RelayCommand(()=>Navigation.NavigateTo<Devices_VM>());
             NavigateToDataBasePage = new RelayCommand(() => Navigation.NavigateTo<DataBasePageVM>());
+            NavigateToLogs = new RelayCommand(() => Navigation.NavigateTo<LogsViewModel>());
             TurnOnEditMode = new RelayCommand(() => OpenAuthWindow());
             SetViewMode = new RelayCommand(() => _dataService.IsEditMode = false);
-            CreateBackupDB = new RelayCommand(() => 
-            {
-                if (string.IsNullOrEmpty(AppPaths.BackupDbPath))
-                    Growl.Ask("Необходимо выбрать папку для резервных копий БД.", isConfirmed =>
-                    {
-                        if (isConfirmed)
-                        {
-                            FolderBrowserDialog folderBrowser = new FolderBrowserDialog();
-                            folderBrowser.Multiselect = false;
-                            folderBrowser.ShowDialog();
-                            if (!string.IsNullOrEmpty(folderBrowser.SelectedPath))
-                            {
-                                Settings.Default.BackupDBPath = folderBrowser.SelectedPath;
-                                Settings.Default.Save();
-                            }
-                        }
-                        return true;
-                    });
-                _provider.CreateBackupDB(AppPaths.BackupDbPath);
-            });
+            
             _isConnectedDbHelper = _dataService.WhenAnyValue(x => x.IsDataBaseConnect)
                 .ToProperty(this, x => x.IsConnectedDB);
             this.WhenActivated(disposables =>
@@ -96,16 +78,16 @@ namespace SensorMap.ViewModel
 
         public ICommand TurnOnEditMode { get; }
         public ICommand SetViewMode { get; }
-        public ICommand NavigateToDB { get; set; }
-        public ICommand NavigateToSectors { get; set; }
-        public ICommand NavigateToSensors { get; set; }
-        public ICommand NavigateToSettings { get; set; }
-        public ICommand NavigateToMenu { get; set; }
-        public ICommand NavigateToDevices { get; set; }
-        public ICommand NavigateToMechanisms { get; set; }
+        public ICommand NavigateToDB { get; }
+        public ICommand NavigateToSectors { get; }
+        public ICommand NavigateToSensors { get;  }
+        public ICommand NavigateToSettings { get;  }
+        public ICommand NavigateToMenu { get;  }
+        public ICommand NavigateToDevices { get;  }
+        public ICommand NavigateToMechanisms { get; }
         public ICommand NavigateToDataBasePage { get; }
-        public ICommand CreateBackupDB { get; set; }
-
+        public ICommand CreateBackupDB { get; }
+        public ICommand NavigateToLogs { get; }
         
     }
 }
